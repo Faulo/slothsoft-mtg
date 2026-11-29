@@ -38,7 +38,7 @@ class WorkBuilder implements ExecutableBuilderStrategyInterface {
             ->thenDo(PrepareImages::class)
             ->thenWait()
             ->thenDo(End::class);
-        $resultBuilder = new ChunkWriterResultBuilder($writer, 'work.txt');
+        $resultBuilder = new ChunkWriterResultBuilder($writer, 'work.txt', isBufferable: false);
         return new ExecutableStrategies($resultBuilder);
     }
 }

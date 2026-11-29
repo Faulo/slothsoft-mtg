@@ -6,6 +6,7 @@ namespace Slothsoft\MTG\Assets;
 use DOMDocument;
 use DOMElement;
 use Exception;
+use GuzzleHttp\Psr7\ServerRequest;
 use JsonException;
 use mysqli;
 use PHPUnit\Framework\TestCase;
@@ -13,8 +14,7 @@ use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\DBMS\Authority;
 use Slothsoft\Core\DBMS\Client;
 use Slothsoft\Core\ServerEnvironment;
-use Slothsoft\Farah\FarahUrl\FarahUrl;
-use Slothsoft\Farah\Module\Module;
+use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\Oracle\GathererCatalog;
 use Slothsoft\MTG\Oracle\Work\End;
@@ -41,10 +41,25 @@ final class WorkBuilderTest extends TestCase {
             putenv($name);
         }
         $this->seedSet();
-        $result = Module::resolveToResult(FarahUrl::createFromReference('farah://slothsoft@mtg/data/work'));
-        self::assertSame('work.txt', $result->lookupFileName());
-        self::assertSame('text/plain', $result->lookupMimeType());
-        $log = $result->lookupStringWriter()->toString();
+        $request = new ServerRequest('GET', 'https://localhost/data/work', ['Accept-Encoding' => 'gzip']);
+        $response = (new LookupAssetStrategy())->process($request);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));
+        self::assertSame('text/plain; charset=UTF-8', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no', $response->getHeaderLine('X-Accel-Buffering'));
+        self::assertFalse($response->hasHeader('Content-Length'));
+        self::assertFalse($response->hasHeader('Content-Encoding'));
+        $body = $response->getBody();
+        try {
+            $log = $body->read(1024);
+            self::assertStringContainsString('Start: Initializing...', $log);
+            self::assertSame(1, substr_count($log, "\n"));
+            while (! $body->eof()) {
+                $log .= $body->read(1024);
+            }
+        } finally {
+            $body->close();
+        }
         
         $this->assertLogOrder($log, 'Start: Initializing...', 'FetchCustom: TODO', 'PreparePrices: TODO');
         $this->assertLogOrder($log, 'Start: Initializing...', 'PrepareGatherer: Preparing 1 set downloads!', 'FetchGatherer: Fetching "Fixture Set"...',

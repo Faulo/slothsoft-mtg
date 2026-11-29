@@ -5,6 +5,8 @@ namespace Slothsoft\MTG;
 
 use Exception;
 use RuntimeException;
+use Slothsoft\Core\DBMS\Manager;
+use Slothsoft\MTG\Oracle\GathererCatalog;
 
 class OracleIdTable extends OracleTable {
     
@@ -28,7 +30,7 @@ class OracleIdTable extends OracleTable {
             'name' => 'varchar(150) NOT NULL',
             'type' => 'varchar(150) NOT NULL',
             'cost' => 'varchar(50) NOT NULL',
-            'cmc' => ' tinyint(3) unsigned NOT NULL',
+            'cmc' => 'int unsigned NOT NULL',
             'colors' => ' tinyint(3) unsigned NOT NULL',
             'rarity' => 'varchar(50) NOT NULL',
             'expansion_name' => 'varchar(150) NOT NULL',
@@ -59,6 +61,19 @@ class OracleIdTable extends OracleTable {
             'expansion_index'
         ];
         $this->dbmsTable->createTable($sqlCols, $sqlKeys);
+    }
+    
+    public function prepareGathererImport(): void {
+        $columns = $this->dbmsTable->getColumns() ?? throw new RuntimeException('Could not inspect the Oracle index schema.');
+        foreach ($columns as $column) {
+            if ($column['Field'] === 'cmc' && preg_match('/^(tinyint|smallint)\b/i', $column['Type'])) {
+                $table = sprintf('`%s`.`%s`', str_replace('`', '``', $this->dbName), str_replace('`', '``', $this->tableName));
+                if (! Manager::getClient()->execute('ALTER TABLE ' . $table . ' MODIFY COLUMN `cmc` INT UNSIGNED NOT NULL')) {
+                    throw new RuntimeException('Could not widen the Oracle mana value column.');
+                }
+                return;
+            }
+        }
     }
     
     /**
@@ -310,6 +325,36 @@ class OracleIdTable extends OracleTable {
         ]);
     }
     
+    /** @return list<string> */
+    public function getSyncedCardNames(?string $set): array {
+        $query = $this->syncedImageQuery();
+        if ($set !== null) {
+            $query .= sprintf(' AND expansion_abbr = "%s"', $this->dbmsTable->escape(strtolower($set)));
+        }
+        $names = $this->dbmsTable->select('DISTINCT name', $query) ?? throw new RuntimeException('Could not read imported card names.');
+        return array_values(array_filter($names, is_string(...)));
+    }
+    
+    /**
+     * @param list<string> $names
+     * @return iterable<array<string, mixed>>
+     */
+    public function getSyncedCardsByNames(array $names): iterable {
+        $rows = $this->dbmsTable->select(true, ['name' => $names], 'AND ' . $this->syncedImageQuery() . ' ORDER BY oracle_id DESC')
+            ?? throw new RuntimeException('Could not read imported cards.');
+        $seen = [];
+        foreach ($rows as $row) {
+            if (! isset($seen[$row['name']])) {
+                $seen[$row['name']] = true;
+                yield $row;
+            }
+        }
+    }
+    
+    private function syncedImageQuery(): string {
+        return sprintf('image LIKE "%s%%"', $this->dbmsTable->escape(GathererCatalog::CARD_IMAGES));
+    }
+    
     /**
      * @return list<array<string, mixed>>
      */
@@ -354,6 +399,43 @@ class OracleIdTable extends OracleTable {
             $ret = null;
         }
         return $ret;
+    }
+    
+    /** @param array<string, mixed> $data */
+    public function importGathererRow(array $data, int $resourceKey): ?bool {
+        if ($data['oracle_id'] === $resourceKey) {
+            return $this->createRow($data);
+        }
+        
+        $query = ['oracle_id' => $data['oracle_id']];
+        try {
+            $existing = $this->dbmsTable->select(['name', 'expansion_abbr', 'image'], $query)[0] ?? null;
+            if ($existing === null) {
+                try {
+                    // Claim an unused Multiverse ID without overwriting a concurrent insert.
+                    if ($this->dbmsTable->insert($data + ['price' => 0]) !== null) {
+                        return true;
+                    }
+                } catch (Exception) {
+                    // A competing worker may have claimed this ID.
+                }
+                $existing = $this->dbmsTable->select(['name', 'expansion_abbr', 'image'], $query)[0] ?? null;
+                if ($existing === null) {
+                    return null;
+                }
+            }
+            if ($existing['image'] !== '' && str_starts_with($existing['image'], GathererCatalog::CARD_IMAGES)) {
+                $samePrinting = $existing['image'] === $data['image'];
+            } else {
+                $samePrinting = $existing['name'] === $data['name'] && $existing['expansion_abbr'] === $data['expansion_abbr'];
+            }
+            if (! $samePrinting) {
+                $data['oracle_id'] = $resourceKey;
+            }
+            return $this->createRow($data);
+        } catch (Exception) {
+            return null;
+        }
     }
     
     /**

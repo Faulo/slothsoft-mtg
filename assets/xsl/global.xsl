@@ -450,7 +450,16 @@
 		<xsl:param name="card" select="." />
 		<xsl:param name="open" select="false()" />
 		<xsl:for-each select="$card">
-			<img alt="{@name}&#10;{@type}&#10;{@description}" data-src="/slothsoft@{substring-after(@href-image, '/getData.php/')}">
+			<img alt="{@name}&#10;{@type-line | @type[not(../@type-line)]}&#10;{@description}">
+				<xsl:choose>
+					<xsl:when test="starts-with(@href-image, 'https://gatherer-static.wizards.com/Cards/')">
+						<xsl:attribute name="src"><xsl:value-of select="@href-image" /></xsl:attribute>
+						<xsl:attribute name="loading">lazy</xsl:attribute>
+					</xsl:when>
+					<xsl:otherwise>
+						<xsl:attribute name="data-src">/slothsoft@<xsl:value-of select="substring-after(@href-image, '/getData.php/')" /></xsl:attribute>
+					</xsl:otherwise>
+				</xsl:choose>
 				<!-- data-src="/getData.php/mtg/image-card?name={mtg:encode-uri(@name)}" <xsl:if test="$open or true()"> <xsl:attribute 
 					name="src"><xsl:value-of select="@href-image"/></xsl:attribute> </xsl:if> -->
 				<!-- <xsl:attribute name="data-src"><xsl:value-of select="@href-image"/></xsl:attribute> <xsl:attribute name="onmouseenter">if 
@@ -500,7 +509,16 @@
 		<xsl:for-each select="$card">
 			<nav class="clicked-show">
 				<span class="image">
-					<img data-src="/slothsoft@{substring-after(@href-rarity, '/getData.php/')}" alt="{substring(@rarity, 1, 1)}" title="{set} - {@rarity}" />
+					<img alt="{substring(@rarity, 1, 1)}" title="{set} - {@rarity}">
+						<xsl:choose>
+							<xsl:when test="starts-with(@href-rarity, 'https://gatherer-static.wizards.com/set_symbols/')">
+								<xsl:attribute name="src"><xsl:value-of select="@href-rarity" /></xsl:attribute>
+							</xsl:when>
+							<xsl:otherwise>
+								<xsl:attribute name="data-src">/slothsoft@<xsl:value-of select="substring-after(@href-rarity, '/getData.php/')" /></xsl:attribute>
+							</xsl:otherwise>
+						</xsl:choose>
+					</img>
 				</span>
 				<xsl:choose>
 					<xsl:when test="@href-set">

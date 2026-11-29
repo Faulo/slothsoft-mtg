@@ -14,6 +14,7 @@
         "ext-dom": "*",
         "ext-libxml": "*",
         "ext-xsl": "*",
+        "ext-mysqli": "*",
         "laminas/laminas-http": "^2.23.0",
         "masterminds/html5": "^2.12.0",
         "slothsoft/core": "^1.16.3",

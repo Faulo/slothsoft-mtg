@@ -21,7 +21,7 @@ final class RemoteDocumentLoader {
         $this->cache = $cache ?? new CacheDirectoryStorage('mtg-remote');
     }
     
-    private function loadText(string $url, int $cacheTime): ?string {
+    public function loadText(string $url, int $cacheTime = 0): ?string {
         if ($cacheTime > 0) {
             $cached = $this->cache->retrieve($url, time() - $cacheTime);
             if ($cached !== null) {

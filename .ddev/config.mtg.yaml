@@ -1,0 +1,9 @@
+web_environment:
+  - MYSQL_HOST=db
+  - MYSQL_USER=db
+  - MYSQL_PASSWORD=db
+hooks:
+  post-start:
+    - exec: >-
+        mysql -h db -u root -proot -e "CREATE DATABASE IF NOT EXISTS mtg;
+        GRANT ALL PRIVILEGES ON mtg.* TO 'db'@'%';"

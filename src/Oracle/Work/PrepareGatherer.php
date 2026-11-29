@@ -3,16 +3,16 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle\Work;
 
-use RuntimeException;
+use Slothsoft\MTG\Oracle\GathererCatalog;
 
 class PrepareGatherer extends AbstractOracleWork {
     
     protected function work(): void {
-        $setList = $this->getOracle()->getOracleSetList()
-            ?? throw new RuntimeException('Could not load the Oracle set list.');
+        $set = $this->getOption('set');
+        $setList = $set === null ? iterator_to_array((new GathererCatalog())->getSets()) : [$set => $set];
         $this->log(sprintf('Preparing %d set downloads!', count($setList)));
-        foreach ($setList as $setName) {
-            $this->thenDo(FetchGatherer::class, ['setName' => $setName]);
+        foreach ($setList as $setCode => $setName) {
+            $this->thenDo(FetchGatherer::class, ['setCode' => (string) $setCode, 'setName' => $setName]);
         }
     }
 }

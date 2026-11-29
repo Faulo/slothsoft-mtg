@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Assets;
 
+use InvalidArgumentException;
 use Slothsoft\Farah\FarahUrl\FarahUrlArguments;
 use Slothsoft\Farah\Module\Asset\AssetInterface;
 use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStrategyInterface;
@@ -20,15 +21,20 @@ use Slothsoft\MTG\Oracle\Work\Start;
 class WorkBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
+        $set = $args->get('set');
+        if ($set !== null && (! is_string($set) || ! preg_match('/^[a-z0-9_-]+$/iD', $set))) {
+            throw new InvalidArgumentException('Expected a Gatherer set code.');
+        }
+        $options = ['set' => $set === null ? null : strtoupper($set)];
         $writer = (new OracleWorkManager(8, 'mtg'))
             ->thenDo(Start::class)
             ->thenWait()
             ->thenDo(PrepareCustom::class)
-            ->thenDo(PrepareGatherer::class)
+            ->thenDo(PrepareGatherer::class, $options)
             ->thenWait()
             ->thenDo(PreparePrices::class)
             ->thenWait()
-            ->thenDo(PrepareXml::class)
+            ->thenDo(PrepareXml::class, $options)
             ->thenDo(PrepareImages::class)
             ->thenWait()
             ->thenDo(End::class);

@@ -45,8 +45,11 @@
 		<fragment name="sets" />
 
 		<custom-asset name="oracle" executable-builder="Slothsoft\MTG\Assets\OracleBuilder" parameter-filter="Slothsoft\MTG\Assets\OracleParameterFilter" />
-		<custom-asset name="work" executable-builder="Slothsoft\MTG\Assets\WorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
-		<custom-asset name="work-images" executable-builder="Slothsoft\MTG\Assets\ImageWorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
+	</fragment>
+
+	<fragment name="cron">
+		<custom-asset name="oracle-cards" executable-builder="Slothsoft\MTG\Assets\WorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
+		<custom-asset name="oracle-images" executable-builder="Slothsoft\MTG\Assets\ImageWorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
 	</fragment>
 
 	<custom-asset name="image-card" executable-builder="Slothsoft\MTG\Assets\CardImageBuilder" parameter-filter="Slothsoft\MTG\Assets\CardImageParameterFilter" />

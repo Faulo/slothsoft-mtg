@@ -39,12 +39,12 @@ final class WorkBuilderTest extends TestCase {
      * @preserveGlobalState disabled
      * @throws Exception
      */
-    public function testWorkAssetStreamsItsPhasesInOrder(): void {
+    public function testCardCronStreamsItsPhasesInOrder(): void {
         foreach ([Client::ENV_CONNECTION_SERVER, Client::ENV_CONNECTION_USER, Client::ENV_CONNECTION_PASSWORD, Client::ENV_CONNECTION_PASSWORD_FILE] as $name) {
             putenv($name);
         }
         $this->seedSet();
-        $request = new ServerRequest('GET', 'https://localhost/data/work', ['Accept-Encoding' => 'gzip']);
+        $request = new ServerRequest('GET', 'https://localhost/cron/oracle-cards', ['Accept-Encoding' => 'gzip']);
         $response = (new LookupAssetStrategy())->process($request);
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));

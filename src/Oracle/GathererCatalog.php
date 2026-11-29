@@ -35,7 +35,7 @@ final class GathererCatalog {
         return $image;
     }
     
-    /** @return array{key: string, url: string} */
+    /** @return array{key: string, url: string, fallbackUrl: string} */
     public static function rarityImageSource(string $set, string $rarity): array {
         $rarity = strtolower($rarity);
         $symbol = match ($rarity) {
@@ -50,7 +50,8 @@ final class GathererCatalog {
         $code = rawurlencode(strtoupper($set));
         return [
             'key' => $symbol,
-            'url' => self::SET_SYMBOLS . "$code/small-" . rawurlencode($symbol) . "-$code.png"
+            'url' => self::SET_SYMBOLS . "$code/small-" . rawurlencode($symbol) . "-$code.png",
+            'fallbackUrl' => self::SET_SYMBOLS . "$code/$code.png"
         ];
     }
     

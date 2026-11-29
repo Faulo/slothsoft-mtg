@@ -29,7 +29,7 @@ final class OracleImageCache {
         return is_file($legacyPath) ? $legacyPath : null;
     }
     
-    /** @param array{key: string, url: string}|null $source */
+    /** @param array{key: string, url: string, fallbackUrl?: string}|null $source */
     public function rarity(string $set, string $rarity, ?array $source = null): ?string {
         $path = OracleInfo::getRarityPath(['expansion_abbr' => $set, 'rarity' => $rarity]);
         if (is_file($path)) {
@@ -38,10 +38,15 @@ final class OracleImageCache {
         if ($source === null || $source['url'] === '') {
             return null;
         }
-        return $this->lookup(OracleInfo::getRarityCachePath($set, $source['key']), $source['url']);
+        $urls = [$source['url']];
+        $fallbackUrl = $source['fallbackUrl'] ?? '';
+        if ($fallbackUrl !== '') {
+            $urls[] = $fallbackUrl;
+        }
+        return $this->lookup(OracleInfo::getRarityCachePath($set, $source['key']), ...$urls);
     }
     
-    private function lookup(string $path, string $url): ?string {
+    private function lookup(string $path, string ...$urls): ?string {
         if (is_file($path)) {
             return $path;
         }
@@ -61,11 +66,19 @@ final class OracleImageCache {
                 throw new RuntimeException('Could not lock the image cache.');
             }
             clearstatcache(true, $path);
-            $result = is_file($path) ? $path : $this->download($path, $url);
+            if (is_file($path)) {
+                return $path;
+            }
+            foreach ($urls as $url) {
+                $result = $this->download($path, $url);
+                if ($result !== null) {
+                    return $result;
+                }
+            }
         } finally {
             fclose($lock);
         }
-        return $result;
+        return null;
     }
     
     private function download(string $path, string $url): ?string {

@@ -21,6 +21,7 @@
 - Flush cron log lines as jobs run and let browsers display streamed logs as they arrive in DDEV.
 - Link imported cards directly to their Gatherer printings using the current card URLs.
 - Restore ImageCache loading through the MTG host. Fetch missing images on demand from their stored URLs, convert them to PNG as needed, and cache them by set and name using Slothsoft Core's filename sanitizer.
+- Use Gatherer's plain set symbol when its rarity symbol is unavailable.
 - Import new Oracle cards with a default price of zero and keep existing prices when Gatherer supplies no price.
 
 ## [1.0.14] - 2026-11-28

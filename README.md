@@ -24,7 +24,7 @@ Oracle XML uses the `http://schema.slothsoft.net/mtg/oracle` namespace with pref
 
 ## Card images
 
-ImageCache requests card and rarity PNGs from the MTG host. On a cache miss, the host reads the stored image URL through PHP's stream wrappers, including FTP, and uses Imagick to convert source images to PNG as needed. It saves them under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black Lotus.png`. Gatherer supplies missing symbols for its sets. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
+ImageCache requests card and rarity PNGs from the MTG host. On a cache miss, the host reads the stored image URL through PHP's stream wrappers, including FTP, and uses Imagick to convert source images to PNG as needed. It saves them under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black Lotus.png`. Gatherer supplies rarity symbols for its sets, with its plain set symbol as a fallback. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
 
 For optional warmup, resolve `farah://slothsoft@mtg/cron/images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all sets with stored image URLs from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
 

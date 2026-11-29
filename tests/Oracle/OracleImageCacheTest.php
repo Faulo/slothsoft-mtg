@@ -91,6 +91,24 @@ final class OracleImageCacheTest extends TestCase {
      * @runInSeparateProcess
      * @preserveGlobalState disabled
      */
+    public function testRarityCachesTheFallbackWhenItsSourceIsUnavailable(): void {
+        ServerEnvironment::setDataDirectory(temp_dir(self::class));
+        $cache = new OracleImageCache();
+        $source = [
+            'key' => 'bonus',
+            'url' => ServerEnvironment::getDataDirectory() . DIRECTORY_SEPARATOR . 'missing.png'
+        ];
+        $png = __DIR__ . '/../../assets/images/color.u.png';
+        $path = OracleInfo::getRarityCachePath('fix', 'bonus');
+        self::assertSame($path, $cache->rarity('fix', 'Bonus', $source + ['fallbackUrl' => $png]));
+        self::assertSame(file_get_contents($png), file_get_contents($path));
+        self::assertSame($path, $cache->rarity('fix', 'Bonus', $source));
+    }
+    
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function testImageRoutesServeLegacyCardAndRarityFiles(): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
         $card = ['name' => 'Fixture Adept', 'expansion_abbr' => 'custom-fixture', 'expansion_index' => 7, 'rarity' => 'Common'];

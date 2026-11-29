@@ -8,6 +8,7 @@ use DOMElement;
 use DOMException;
 use DOMXPath;
 use PHPUnit\Framework\TestCase;
+use Slothsoft\MTG\Oracle\OracleCardXml;
 
 final class OracleSearchContractTest extends TestCase {
     
@@ -43,39 +44,41 @@ final class OracleSearchContractTest extends TestCase {
         $this->assertSame('Forest', (new DOMXPath($doc))->evaluate('string(/search/card/@name)'));
     }
     
-    /** @dataProvider legacyImageUrlProvider */
-    public function testCardReadersRestoreLocalImageUrls(string $image, string $rarity, string $expectedImage, string $expectedRarity): void {
+    /** @dataProvider oracleUrlProvider */
+    public function testCardReadersUseGeneratedUrls(?string $oracleUrl): void {
         $doc = new DOMDocument();
-        $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
-        $xml->expects($this->exactly(2))->method('getXMLListByNameList')->with(['Rock & Roll'])->willReturn([
-            sprintf('<card name="Rock &amp; Roll" rarity="Uncommon" href-image="%s" href-rarity="%s"/>',
-                htmlspecialchars($image, ENT_QUOTES | ENT_XML1), htmlspecialchars($rarity, ENT_QUOTES | ENT_XML1))
+        $cardXml = OracleCardXml::create([
+            'name' => 'Rock & Roll',
+            'description' => '',
+            'type' => 'Artifact',
+            'cost' => '{2}',
+            'cmc' => 2,
+            'price' => 0,
+            'rarity' => 'Uncommon',
+            'expansion_name' => 'Fixture Set',
+            'expansion_abbr' => 'fix',
+            'legality' => '',
+            'oracle_url' => $oracleUrl
         ]);
+        $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
+        $xml->expects($this->exactly(2))->method('getXMLListByNameList')->with(['Rock & Roll'])->willReturn([$cardXml]);
         $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getXMLTable'])->getMock();
         $oracle->method('getXMLTable')->willReturn($xml);
         
         $fragment = $oracle->createCardFragment($doc, ['Rock & Roll']);
         foreach ([$fragment?->firstChild, $oracle->createCardElement($doc, 'Rock & Roll')] as $card) {
             self::assertInstanceOf(DOMElement::class, $card);
-            self::assertSame($expectedImage, $card->getAttribute('href-image'));
-            self::assertSame($expectedRarity, $card->getAttribute('href-rarity'));
+            self::assertSame('/slothsoft@mtg/image-card?name=Rock%20%26%20Roll&set=fix', $card->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=uncommon', $card->getAttribute('href-rarity'));
+            self::assertSame($oracleUrl !== null, $card->hasAttribute('href-oracle'));
+            self::assertSame($oracleUrl ?? '', $card->getAttribute('href-oracle'));
         }
     }
     
-    /** @return iterable<string, array{string, string, string, string}> */
-    public function legacyImageUrlProvider(): iterable {
-        yield 'Gatherer URLs' => [
-            'https://gatherer-static.wizards.com/Cards/medium/fixture.webp',
-            'https://gatherer-static.wizards.com/set_symbols/FIX/small-uncommon-FIX.png',
-            '/slothsoft@mtg/image-card?name=Rock%20%26%20Roll&set=fix',
-            '/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=uncommon'
-        ];
-        yield 'old MTG routes' => [
-            '/getData.php/mtg/image-card?name=Rock%20%26%20Roll',
-            '/getData.php/mtg/image-rarity?expansion_abbr=fix&rarity=Uncommon',
-            '/slothsoft@mtg/image-card?name=Rock%20%26%20Roll',
-            '/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=Uncommon'
-        ];
+    /** @return iterable<string, array{?string}> */
+    public function oracleUrlProvider(): iterable {
+        yield 'supplied card link' => ['https://cards.example.test/rock-and-roll'];
+        yield 'no card link' => [null];
     }
     
     /**

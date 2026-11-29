@@ -10,6 +10,7 @@
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
 - Move the card sync from `/data/work` to `/cron/cards`.
+- Rebuild the Oracle database and search XML for v2. Search uses the image routes written by the new import.
 - Require the PHP MySQLi and Imagick extensions, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
 - Provision the local `mtg` database when DDEV starts.
 

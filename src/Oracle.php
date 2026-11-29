@@ -13,7 +13,6 @@ use LogicException;
 use Serializable;
 use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\Core\DOMHelper;
-use Slothsoft\MTG\Oracle\OracleCardXml;
 
 class Oracle implements Serializable {
     
@@ -230,7 +229,7 @@ class Oracle implements Serializable {
         }
         unset($name);
         $xml = $this->getXMLTable()->getXMLListByNameList($nameList) ?? [];
-        $fragment = $this->parseCardNodes(implode('', $xml), $dataDoc);
+        $fragment = $this->dom()->parse(implode('', $xml), $dataDoc);
         if (is_array($stockList)) {
             foreach ($fragment->childNodes as $cardNode) {
                 if ($cardNode instanceof DOMElement) {
@@ -257,22 +256,12 @@ class Oracle implements Serializable {
         if ($xml = $xmlTable->getXMLListByNameList([
             $name
         ])) {
-            $fragment = $this->parseCardNodes(implode('', $xml), $dataDoc);
+            $fragment = $this->dom()->parse(implode('', $xml), $dataDoc);
             if ($fragment->firstChild !== null) {
                 $ret = $fragment->removeChild($fragment->firstChild);
             }
         }
         return $ret;
-    }
-    
-    private function parseCardNodes(string $xml, ?DOMDocument $dataDoc): DOMDocumentFragment {
-        $fragment = $this->dom()->parse($xml, $dataDoc);
-        foreach ($fragment->childNodes as $node) {
-            if ($node instanceof DOMElement && $node->tagName === 'card') {
-                OracleCardXml::restoreLegacyImageUrls($node);
-            }
-        }
-        return $fragment;
     }
     
     /**

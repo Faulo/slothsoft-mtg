@@ -89,9 +89,7 @@ class OracleInfo {
         'Standard',
         'Modern',
         'Commander',
-        // 'Legacy',
         'Vintage'
-        // 'Un-Sets',
     ];
     
     /** @var list<string> */
@@ -109,12 +107,6 @@ class OracleInfo {
         'Welcome Deck 2016',
         'Oath of the Gatewatch',
         'Battle for Zendikar'
-        
-        // 'Magic Origins',
-        // 'Dragons of Tarkir',
-        
-        // 'Fate Reforged',
-        // 'Khans of Tarkir',
     ];
     
     /** @var list<string>|null */
@@ -350,7 +342,6 @@ class OracleInfo {
                 $nodeList = $xpath->evaluate('//*[@class="list"]//em');
                 foreach ($nodeList as $node) {
                     $setName = $xpath->evaluate('normalize-space(.)', $node);
-                    // $setName = trim(preg_replace('/\s+/u', ' ', $setName));
                     $setName = self::translateSetName($setName);
                     if (! in_array($setName, self::$_legalityModernList)) {
                         self::$_legalityModernList[] = $setName;
@@ -400,7 +391,6 @@ class OracleInfo {
             $_setXPathCell = './/tr/td[2]';
             $setList = [];
             if ($xpath = (new RemoteDocumentLoader())->loadXPath(self::URL_LEGALITY_VINTAGE, Seconds::MONTH)) {
-                // output($xpath->document);die();
                 $tableNodeList = $xpath->evaluate($_setXPathTable);
                 foreach ($tableNodeList as $tableNode) {
                     $cellNodeList = $xpath->evaluate($_setXPathCell, $tableNode);
@@ -411,7 +401,6 @@ class OracleInfo {
                         $date .= '-01';
                         $type = $xpath->evaluate('normalize-space(following-sibling::td[3])', $cellNode);
                         $type = strtolower($type);
-                        // my_dump([$set, $type]);
                         if (strlen($set) and strlen($type)) {
                             switch ($type) {
                                 case 'compilation set':

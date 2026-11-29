@@ -11,19 +11,6 @@ use Slothsoft\MTG\Oracle\GathererCatalog;
 class OracleIdTable extends OracleTable {
     
     protected function install(): void {
-        /*
-         * $mapping = [];
-         * $mapping['oracle_id'] = 'ID';
-         * $mapping['name'] = 'NAME';
-         * $mapping['type'] = 'TYPE';
-         * $mapping['cost'] = 'COST';
-         * $mapping['rarity'] = 'RARITY';
-         * $mapping['expansion_name'] = 'SET';
-         * $mapping['expansion_number'] = 'COLLNUM';
-         * $mapping['expansion_index'] = '_index';
-         * $mapping['description'] = 'ORACLE';
-         * //
-         */
         $sqlCols = [
             'id' => 'bigint UNSIGNED NOT NULL AUTO_INCREMENT',
             'oracle_id' => 'bigint NOT NULL',
@@ -124,7 +111,6 @@ class OracleIdTable extends OracleTable {
                         $s = [];
                         $val = explode(' ', $val);
                         foreach ($val as $i => $n) {
-                            // $n = str_replace(' & ', ' // ', $n);
                             $n = trim($n);
                             if (strlen($n)) {
                                 switch ($key) {
@@ -168,7 +154,6 @@ class OracleIdTable extends OracleTable {
         }
         if ($sqlList) {
             $sql = implode(' AND ', $sqlList);
-            // echo $sql;
             $ret = $this->dbmsTable->select('DISTINCT name', $sql);
         }
         return $ret;
@@ -226,8 +211,6 @@ class OracleIdTable extends OracleTable {
      */
     public function getSetList(): array {
         $ret = [];
-        // SELECT expansion_name, expansion_abbr, count(id) cards FROM `oracle-ids` group by expansion_abbr ORDER BY cards DESC
-        // $res = $this->dbmsTable->select(['DISTINCT expansion_abbr', 'expansion_name']);
         $res = $this->dbmsTable->select([
             'expansion_abbr',
             'expansion_name',

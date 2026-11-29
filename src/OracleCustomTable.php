@@ -8,19 +8,6 @@ use Exception;
 class OracleCustomTable extends OracleTable {
     
     protected function install(): void {
-        /*
-         * $mapping = [];
-         * $mapping['oracle_id'] = 'ID';
-         * $mapping['name'] = 'NAME';
-         * $mapping['type'] = 'TYPE';
-         * $mapping['cost'] = 'COST';
-         * $mapping['rarity'] = 'RARITY';
-         * $mapping['expansion_name'] = 'SET';
-         * $mapping['expansion_number'] = 'COLLNUM';
-         * $mapping['expansion_index'] = '_index';
-         * $mapping['description'] = 'ORACLE';
-         * //
-         */
         $sqlCols = [
             'id' => 'bigint UNSIGNED NOT NULL AUTO_INCREMENT',
             'name' => 'varchar(150) NOT NULL',

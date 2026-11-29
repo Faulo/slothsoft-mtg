@@ -199,9 +199,6 @@ class GathererDownloader {
         $ret['rarity'] = str_replace('Basic Land', 'Land', $ret['rarity']);
         $ret['image'] = OracleInfo::getOracleImageURL($ret);
         
-        // if (OracleInfo::isCardToken($ret)) {
-        // throw new Exception(sprintf('INVALID CARD TYPE: %s', print_r($ret, true)));
-        // }
         if (! strlen($ret['name']) or ! strlen($ret['expansion_name']) or ! strlen($ret['expansion_abbr'])) {
             throw new Exception(sprintf('CARD NAME NOT FOUND: %s', OracleInfo::getOracleURL($ret)));
         }

@@ -56,9 +56,6 @@ class Oracle implements Serializable {
         $this->idTable = null;
         $this->xmlTable = null;
         $this->customTable = null;
-        
-        // $this->initTables();
-        // my_dump(array_diff(OracleInfo::getSetList(), $this->getOracleSetList()));
     }
     
     public function initTables(): void {
@@ -157,22 +154,13 @@ class Oracle implements Serializable {
             static fn(array|string $value): string => is_array($value) ? implode(' ', $value) : $value,
             array_merge($defaults, $query)
         );
-        // my_dump([$stock, $query]);
         $retNode = $dataDoc->createElement('search');
         $retNode->setAttribute('query', ($query['name'] !== '' || is_array($inputQuery)) ? $query['name'] : $inputQuery);
         foreach ($query as $key => $val) {
             $retNode->setAttribute('query-' . $key, $val);
         }
         $retNode->setAttribute('stock', (string) $stock);
-        // my_dump($query);
-        /*
-         * $cardList = implode('', $query) === $query['name']
-         * ? $this->getXMLTable()->searchNameByName($query['name'])
-         * : $this->getIdTable()->searchNameByCard($query);
-         * //
-         */
         $cardList = $this->getIdTable()->searchNameByCard($query) ?? [];
-        // my_dump($cardList);
         if ($searchFragment = $this->createCardFragment($dataDoc, $cardList)) {
             $retNode->appendChild($searchFragment);
         }
@@ -192,13 +180,6 @@ class Oracle implements Serializable {
         if ($fragment = $this->createCardFragment($dataDoc, $nameList, $stockList)) {
             $retNode->appendChild($fragment);
         }
-        /*
-         * $cardList = $idTable->getCardListBySetName($setName);
-         * if ($fragment = $this->createCardListFragment($dataDoc, $cardList, $stockList)) {
-         * $retNode->appendChild($fragment);
-         * }
-         * //
-         */
         return $retNode;
     }
     
@@ -285,7 +266,6 @@ class Oracle implements Serializable {
     public function createPricelistElement(DOMDocument $dataDoc, array $stockList): DOMElement {
         $retNode = $dataDoc->createElement('pricelist');
         
-        // $idTable = $this->getIdTable();
         $setNode = $dataDoc->createElement('set');
         $setNode->setAttribute('name', 'Magiccardmarket');
         $setNode->setAttribute('href', 'https://www.magiccardmarket.eu/');
@@ -294,23 +274,11 @@ class Oracle implements Serializable {
         if ($fragment = $this->createCardFragment($dataDoc, $nameList, $stockList)) {
             $setNode->appendChild($fragment);
         }
-        /*
-         * $cardList = [];
-         * $tmpList = $idTable->getCardListByNameList($nameList);
-         * foreach ($tmpList as $card) {
-         * $cardList[$card['name']] = $card;
-         * }
-         * if ($fragment = $this->createCardListFragment($dataDoc, $cardList, $stockList)) {
-         * $setNode->appendChild($fragment);
-         * }
-         * //
-         */
         $retNode->appendChild($setNode);
         return $retNode;
     }
     
     protected function _sanitizeName(string $name): string {
-        // $name = str_replace(' & ', ' // ', $name);
         return $name;
     }
     

@@ -10,6 +10,7 @@
 
 - Restore the `/data/work` import from the current Gatherer catalog and rebuild the local card XML used by Oracle search.
 - Flush `/data/work` log lines as the import runs.
+- Link imported cards directly to their Gatherer printings using the current card URLs.
 - Import new Oracle cards with a default price of zero and keep existing prices when Gatherer supplies no price.
 
 ## [1.0.14] - 2026-11-28

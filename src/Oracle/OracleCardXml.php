@@ -21,8 +21,9 @@ final class OracleCardXml {
         $rarity = OracleInfo::getCardRarityName($card);
         $setCode = strtoupper($card['expansion_abbr']);
         $image = $card['image'];
+        $oracleUrl = $card['oracle_url'] ?? '';
         $hrefs = [
-            'href-oracle' => OracleInfo::getOracleURL($card) ?? GathererCatalog::URL . '/search?searchTerm=' . rawurlencode($card['name']),
+            'href-oracle' => str_starts_with($oracleUrl, GathererCatalog::URL . '/') ? $oracleUrl : GathererCatalog::URL . '/search?searchTerm=' . rawurlencode($card['name']),
             'href-image' => $image,
             'href-rarity' => sprintf('https://gatherer-static.wizards.com/set_symbols/%s/small-%s-%s.png', $setCode, strtolower(str_replace(' ', '-', $rarity)), $setCode)
         ];

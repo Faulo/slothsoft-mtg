@@ -188,8 +188,11 @@ final class GathererCatalog {
         if ((! is_string($image) || ! str_starts_with($image, self::CARD_IMAGES)) && preg_match('/^[a-f0-9]{64}$/iD', $resourceId)) {
             $image = self::CARD_IMAGES . 'medium/' . $resourceId . '.webp';
         }
+        $slug = self::text($item, 'nameKebab');
+        $locale = is_array($item['language'] ?? null) ? self::text($item['language'], 'code') : '';
         $row = [
             'oracle_id' => is_int($id) && $id > 0 ? $id : $resourceKey,
+            'oracle_url' => $slug !== '' ? self::URL . '/' . implode('/', array_map(rawurlencode(...), [$code, $locale ?: 'en-us', $number, $slug])) : '',
             'resource_key' => $resourceKey,
             'name' => $name,
             'type' => $type,

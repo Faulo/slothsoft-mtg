@@ -84,8 +84,9 @@ final class WorkBuilderTest extends TestCase {
         $description = "Draw a card & discard a card.\nGain 1 life.";
         $card = [
             'resourceId' => 'fixture',
-            'multiverseId' => 123456,
+            'multiverseId' => 4294967297,
             'oracleName' => 'Fixture Adept',
+            'nameKebab' => 'fixture-adept',
             'oracleTypeLine' => 'Creature — Wizard',
             'oracleManaText' => '2U',
             'convertedManaCost' => 3,
@@ -95,12 +96,14 @@ final class WorkBuilderTest extends TestCase {
             'setCode' => 'FIX',
             'cardNumberVariant' => '7',
             'languageCode' => 'en',
+            'language' => ['code' => 'en-us'],
             'imageUrls' => ['medium' => self::CARD_IMAGE],
             'formatLegalities' => [['formatName' => 'Modern', 'legality' => 'Legal']]
         ];
         $playtest = array_replace($card, [
             'resourceId' => 'playtest-fixture',
             'oracleName' => 'Fixture Lotus (playtest)',
+            'nameKebab' => 'fixture-lotus-playtest',
             'instanceName' => 'Fixture Lotus (playtest)',
             'instanceText' => 'Create &lt;i&gt;a token&lt;/i&gt;.',
             'oracleText' => null,
@@ -132,7 +135,7 @@ final class WorkBuilderTest extends TestCase {
             foreach ($manager->toChunks() as $chunk) {
                 $log .= $chunk;
                 if (str_contains($chunk, 'PreparePrices: TODO')) {
-                    self::assertSame('Fixture Adept', $oracle->getIdTable()->getNameByOracleId(123456), $log);
+                    self::assertSame('Fixture Adept', $oracle->getIdTable()->getNameByOracleId(4294967297), $log);
                     self::assertSame('0', (string) ($oracle->getIdTable()->getCardByName('Fixture Adept')['price'] ?? ''));
                 }
             }
@@ -148,12 +151,14 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('{2}{U}', $result->getAttribute('cost'));
             self::assertSame($description, $result->getAttribute('description'));
             self::assertSame(self::CARD_IMAGE, $result->getAttribute('href-image'));
+            self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-adept', $result->getAttribute('href-oracle'));
             self::assertSame('Blue', $result->getElementsByTagName('color')->item(0)?->textContent);
             self::assertSame('Modern', $result->getElementsByTagName('legality')->item(0)?->textContent);
             $lotus = $oracle->createCardElement($document, 'Fixture Lotus');
             self::assertInstanceOf(DOMElement::class, $lotus);
             self::assertSame('Create a token.', $lotus->getAttribute('description'));
             self::assertSame('1000000', $lotus->getAttribute('cmc'));
+            self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-lotus-playtest', $lotus->getAttribute('href-oracle'));
             self::assertLessThan(0, $oracle->getIdTable()->getCardByName('Fixture Lotus')['oracle_id'] ?? 0);
             
             self::assertTrue($oracle->getIdTable()->updateRowByName(['price' => 2.5], 'Fixture Adept'));

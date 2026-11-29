@@ -27,6 +27,7 @@ class OracleIdTable extends OracleTable {
         $sqlCols = [
             'id' => 'bigint UNSIGNED NOT NULL AUTO_INCREMENT',
             'oracle_id' => 'bigint NOT NULL',
+            'oracle_url' => 'text NULL',
             'name' => 'varchar(150) NOT NULL',
             'type' => 'varchar(150) NOT NULL',
             'cost' => 'varchar(50) NOT NULL',
@@ -65,13 +66,18 @@ class OracleIdTable extends OracleTable {
     
     public function prepareGathererImport(): void {
         $columns = $this->dbmsTable->getColumns() ?? throw new RuntimeException('Could not inspect the Oracle index schema.');
-        foreach ($columns as $column) {
-            if ($column['Field'] === 'cmc' && preg_match('/^(tinyint|smallint)\b/i', $column['Type'])) {
-                $table = sprintf('`%s`.`%s`', str_replace('`', '``', $this->dbName), str_replace('`', '``', $this->tableName));
-                if (! Manager::getClient()->execute('ALTER TABLE ' . $table . ' MODIFY COLUMN `cmc` INT UNSIGNED NOT NULL')) {
-                    throw new RuntimeException('Could not widen the Oracle mana value column.');
-                }
-                return;
+        $types = array_column($columns, 'Type', 'Field');
+        $changes = [];
+        if (preg_match('/^(tinyint|smallint)\b/i', $types['cmc'] ?? '')) {
+            $changes[] = 'MODIFY COLUMN `cmc` INT UNSIGNED NOT NULL';
+        }
+        if (! isset($types['oracle_url'])) {
+            $changes[] = 'ADD COLUMN `oracle_url` TEXT NULL';
+        }
+        if ($changes !== []) {
+            $table = sprintf('`%s`.`%s`', str_replace('`', '``', $this->dbName), str_replace('`', '``', $this->tableName));
+            if (! Manager::getClient()->execute('ALTER TABLE ' . $table . ' ' . implode(', ', $changes))) {
+                throw new RuntimeException('Could not update the Oracle index schema.');
             }
         }
     }

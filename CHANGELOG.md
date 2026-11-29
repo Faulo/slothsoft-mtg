@@ -4,12 +4,12 @@
 
 ### Added
 
-- Add `farah://slothsoft@mtg/cron/oracle-images` for optional image cache warmup with a set filter and streamed progress.
+- Add `farah://slothsoft@mtg/cron/images` for optional image cache warmup with a set filter and streamed progress.
 
 ### Changed
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
-- Move the Oracle card sync from `/data/work` to `/cron/oracle-cards`.
+- Move the card sync from `/data/work` to `/cron/cards`.
 - Require the PHP MySQLi extension, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
 - Provision the local `mtg` database when DDEV starts.
 

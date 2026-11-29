@@ -44,7 +44,7 @@ final class WorkBuilderTest extends TestCase {
             putenv($name);
         }
         $this->seedSet();
-        $request = new ServerRequest('GET', 'https://localhost/cron/oracle-cards', ['Accept-Encoding' => 'gzip']);
+        $request = new ServerRequest('GET', 'https://localhost/cron/cards', ['Accept-Encoding' => 'gzip']);
         $response = (new LookupAssetStrategy())->process($request);
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));

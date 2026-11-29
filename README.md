@@ -10,24 +10,24 @@ A Farah module that contains the content of mtg.slothsoft.net.
 
 ## Sync Oracle locally
 
-Run `ddev start` and `ddev composer install --no-interaction --no-progress`. DDEV creates the local `mtg` database on startup. Resolve `farah://slothsoft@mtg/cron/oracle-cards` and consume its `work.txt` stream to import the English printings listed in [Wizards' Gatherer catalog](https://gatherer.wizards.com/sets) and build the XML used by search.
+Run `ddev start` and `ddev composer install --no-interaction --no-progress`. DDEV creates the local `mtg` database on startup. Resolve `farah://slothsoft@mtg/cron/cards` and consume its `work.txt` stream to import the English printings listed in [Wizards' Gatherer catalog](https://gatherer.wizards.com/sets) and build the XML used by search.
 
 For a full import, use the Farah URL from the CLI so the sync can run beyond the web request timeout.
 
 ```sh
-ddev exec --raw -- php -r 'require "vendor/autoload.php"; $url = Slothsoft\Farah\FarahUrl\FarahUrl::createFromReference("farah://slothsoft@mtg/cron/oracle-cards"); foreach (Slothsoft\Farah\Module\Module::resolveToResult($url)->lookupChunkWriter()->toChunks() as $chunk) { echo $chunk; }'
+ddev exec --raw -- php -r 'require "vendor/autoload.php"; $url = Slothsoft\Farah\FarahUrl\FarahUrl::createFromReference("farah://slothsoft@mtg/cron/cards"); foreach (Slothsoft\Farah\Module\Module::resolveToResult($url)->lookupChunkWriter()->toChunks() as $chunk) { echo $chunk; }'
 ```
 
-To refresh one set, append `?set=VMA` to the Farah URL or open the [VMA sync endpoint](https://slothsoft-mtg.ddev.site/cron/oracle-cards?set=VMA). After the XML phase finishes, try [searching the local database for lotus](https://slothsoft-mtg.ddev.site/html/search?search-query%5Bname%5D=lotus).
+To refresh one set, append `?set=VMA` to the Farah URL or open the [VMA sync endpoint](https://slothsoft-mtg.ddev.site/cron/cards?set=VMA). After the XML phase finishes, try [searching the local database for lotus](https://slothsoft-mtg.ddev.site/html/search?search-query%5Bname%5D=lotus).
 
 ## Card images
 
 ImageCache requests card and rarity PNGs from the MTG host. A cache miss downloads the PNG from Gatherer and stores it under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black_Lotus.png`. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
 
-For optional warmup, resolve `farah://slothsoft@mtg/cron/oracle-images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all imported Gatherer sets from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
+For optional warmup, resolve `farah://slothsoft@mtg/cron/images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all imported Gatherer sets from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
 
 In DDEV, run the warmup from the web document root so the CLI and web requests use the same default data directory.
 
 ```sh
-ddev exec -d /var/www/html/test-files --raw -- php -r 'require "../vendor/autoload.php"; $url = Slothsoft\Farah\FarahUrl\FarahUrl::createFromReference("farah://slothsoft@mtg/cron/oracle-images?set=VMA"); foreach (Slothsoft\Farah\Module\Module::resolveToResult($url)->lookupChunkWriter()->toChunks() as $chunk) { echo $chunk; }'
+ddev exec -d /var/www/html/test-files --raw -- php -r 'require "../vendor/autoload.php"; $url = Slothsoft\Farah\FarahUrl\FarahUrl::createFromReference("farah://slothsoft@mtg/cron/images?set=VMA"); foreach (Slothsoft\Farah\Module\Module::resolveToResult($url)->lookupChunkWriter()->toChunks() as $chunk) { echo $chunk; }'
 ```

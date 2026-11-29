@@ -11,7 +11,9 @@ use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStra
 use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
 use Slothsoft\Farah\Module\Executable\ResultBuilderStrategy\FileInfoResultBuilder;
 use Slothsoft\MTG\Oracle;
+use Slothsoft\MTG\Oracle\GathererCatalog;
 use Slothsoft\MTG\Oracle\OracleImageCache;
+use Slothsoft\MTG\OracleInfo;
 use SplFileInfo;
 
 class RarityImageBuilder implements ExecutableBuilderStrategyInterface {
@@ -19,10 +21,26 @@ class RarityImageBuilder implements ExecutableBuilderStrategyInterface {
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
         $name = $args->get('expansion_name', '');
         $set = $args->get('expansion_abbr', '');
+        $table = null;
         if ($name !== '') {
-            $set = array_search($name, (new Oracle('mtg'))->getIdTable()->getSetList(), true);
+            $table = (new Oracle('mtg'))->getIdTable();
+            $set = array_search($name, $table->getSetList(), true);
         }
-        $path = $set === false ? null : (new OracleImageCache())->rarity((string) $set, $args->get('rarity', ''));
+        $rarity = $args->get('rarity', '');
+        $path = null;
+        if ($set !== false && $set !== '' && $rarity !== '') {
+            $set = (string) $set;
+            $cache = new OracleImageCache();
+            $path = $cache->rarity($set, $rarity);
+            if ($path === null) {
+                $source = GathererCatalog::rarityImageSource($set, $rarity);
+                $path = OracleInfo::getRarityCachePath($set, $source['key']);
+                if (! is_file($path)) {
+                    $table ??= (new Oracle('mtg'))->getIdTable();
+                    $path = $table->hasGathererImages(strtolower($set)) ? $cache->rarity($set, $rarity, $source) : null;
+                }
+            }
+        }
         if ($path === null) {
             throw new HttpStatusException('Rarity image unavailable.', StatusCode::STATUS_NOT_FOUND);
         }

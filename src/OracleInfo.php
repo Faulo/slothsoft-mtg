@@ -767,7 +767,7 @@ class OracleInfo {
      * @param array<string, mixed> $card
      */
     public static function getCardImageName(array $card): string {
-        return strtolower(sprintf('%s-%03d.%s', $card['expansion_abbr'], $card['expansion_index'], self::EXTENSION_CARDIMAGE));
+        return sprintf('%s-%03d.%s', self::getImageSetComponent($card['expansion_abbr']), $card['expansion_index'], self::EXTENSION_CARDIMAGE);
     }
     
     /**
@@ -781,11 +781,15 @@ class OracleInfo {
      * @param array<string, mixed> $card
      */
     public static function getImagePath(array $card): string {
-        return self::getSetImageDirectory($card['expansion_abbr']) . '/' . self::getCardImageName($card);
+        return self::getSetImageDirectory($card['expansion_abbr']) . DIRECTORY_SEPARATOR . self::getCardImageName($card);
     }
     
     public static function getSetImageDirectory(string $set): string {
-        return ServerEnvironment::getDataDirectory() . '/images/set-' . strtolower($set);
+        return ServerEnvironment::getDataDirectory() . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'set-' . self::getImageSetComponent($set);
+    }
+    
+    private static function getImageSetComponent(string $set): string {
+        return str_replace('.', '%2E', rawurlencode(strtolower($set)));
     }
     
     /**
@@ -799,8 +803,13 @@ class OracleInfo {
      * @param array<string, mixed> $card
      */
     public static function getRarityPath(array $card): string {
-        $set = strtolower($card['expansion_abbr']);
-        return self::getSetImageDirectory($set) . '/' . $set . '-' . substr(strtolower($card['rarity']), 0, 1) . '.png';
+        $set = $card['expansion_abbr'];
+        $initial = rawurlencode(mb_substr(strtolower($card['rarity']), 0, 1, 'UTF-8'));
+        return self::getSetImageDirectory($set) . DIRECTORY_SEPARATOR . self::getImageSetComponent($set) . '-' . $initial . '.' . self::EXTENSION_CARDIMAGE;
+    }
+    
+    public static function getRarityCachePath(string $set, string $key): string {
+        return self::getSetImageDirectory($set) . DIRECTORY_SEPARATOR . self::getImageSetComponent($set) . '-rarity-' . rawurlencode($key) . '.' . self::EXTENSION_CARDIMAGE;
     }
     
     /**

@@ -9,7 +9,6 @@ use Slothsoft\Farah\Module\Asset\AssetInterface;
 use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStrategyInterface;
 use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
 use Slothsoft\Farah\Module\Executable\ResultBuilderStrategy\ChunkWriterResultBuilder;
-use Slothsoft\MTG\Oracle\OracleImageCache;
 use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
 use Slothsoft\MTG\Oracle\Work\PrepareImages;
@@ -17,8 +16,8 @@ use Slothsoft\MTG\Oracle\Work\PrepareImages;
 final class ImageWorkBuilder implements ExecutableBuilderStrategyInterface {
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
         $set = $args->get('set');
-        if ($set !== null && (! is_string($set) || ! OracleImageCache::isSetCode($set))) {
-            throw new InvalidArgumentException('Expected a Gatherer set code.');
+        if ($set !== null && (! is_string($set) || $set === '')) {
+            throw new InvalidArgumentException('Expected a set code.');
         }
         $writer = (new OracleWorkManager(4, 'mtg'))
             ->thenDo(PrepareImages::class, ['set' => $set === null ? null : strtolower($set)])

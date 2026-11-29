@@ -3,80 +3,42 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle;
 
-use Laminas\Http\Client;
-use Laminas\Http\Exception\ExceptionInterface as HttpException;
+use Imagick;
+use ImagickException;
 use RuntimeException;
+use Slothsoft\Core\FileSystem;
 use Slothsoft\MTG\OracleInfo;
 
 final class OracleImageCache {
-    private const MAX_FILENAME_BYTES = 150;
-    
-    private Client $client;
-    
-    public function __construct(?Client $client = null) {
-        $this->client = $client ?? new Client();
-        $this->client->setOptions(['timeout' => 12, 'maxredirects' => 0]);
-    }
-    
     public static function cardFileName(string $name): string {
-        $slug = preg_replace('/[^\w\d]+/u', '_', $name) ?? '';
-        $simple = preg_match('/^(?:[a-z0-9]+(?: [a-z0-9]+)*|_+)$/iD', $name);
-        $reserved = preg_match('/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iD', $slug);
-        if ($simple && ! $reserved && strlen($slug . '.png') <= self::MAX_FILENAME_BYTES) {
-            return $slug . '.png';
-        }
-        // Keep the readable stem and distinguish names that collapse to the same slug.
-        $suffix = '__' . substr(hash('sha256', $name), 0, 16) . '.png';
-        return mb_strcut($slug ?: 'card', 0, self::MAX_FILENAME_BYTES - strlen($suffix), 'UTF-8') . $suffix;
-    }
-    
-    public static function isSetCode(string $set): bool {
-        return (bool) preg_match('/^[a-z0-9_-]{1,50}$/iD', $set);
+        return FileSystem::filenameSanitize($name) . '.' . OracleInfo::EXTENSION_CARDIMAGE;
     }
     
     /** @param array<string, mixed> $card */
     public function card(array $card): ?string {
-        $set = $card['expansion_abbr'];
-        if (! self::isSetCode($set)) {
-            return null;
-        }
-        $path = OracleInfo::getSetImageDirectory($set) . '/' . self::cardFileName($card['name']);
+        $path = OracleInfo::getSetImageDirectory($card['expansion_abbr']) . DIRECTORY_SEPARATOR . self::cardFileName($card['name']);
         if (is_file($path)) {
             return $path;
         }
-        $image = $card['image'] ?? '';
-        if (preg_match('~^' . preg_quote(GathererCatalog::CARD_IMAGES, '~') . 'medium/([a-f0-9]{64})\.(?:webp|png)$~iD', $image, $matches) === 1) {
-            return $this->lookup($path, GathererCatalog::CARD_IMAGES . 'medium/' . $matches[1] . '.png');
+        $image = $card['image'] ?? null;
+        if (is_string($image) && $image !== '') {
+            return $this->lookup($path, $image);
         }
         // Legacy and custom rows retain their local numeric filename mapping.
         $legacyPath = OracleInfo::getImagePath($card);
         return is_file($legacyPath) ? $legacyPath : null;
     }
     
-    public function rarity(string $set, string $rarity): ?string {
-        if (! self::isSetCode($set) || ! preg_match('/^[a-z][a-z ]*$/iD', $rarity)) {
-            return null;
-        }
+    /** @param array{key: string, url: string}|null $source */
+    public function rarity(string $set, string $rarity, ?array $source = null): ?string {
         $path = OracleInfo::getRarityPath(['expansion_abbr' => $set, 'rarity' => $rarity]);
         if (is_file($path)) {
             return $path;
         }
-        $symbol = match (strtolower($rarity)) {
-            'c', 'common', 'l', 'land', 'basic land' => 'common',
-            'u', 'uncommon' => 'uncommon',
-            'r', 'rare' => 'rare',
-            'm', 'mythic', 'mythic rare' => 'mythic',
-            'b', 'bonus' => 'bonus',
-            's', 'special' => 'special',
-            default => null
-        };
-        if ($symbol === null || str_starts_with(strtolower($set), 'custom-')) {
+        if ($source === null || $source['url'] === '') {
             return null;
         }
-        $code = strtoupper($set);
-        // Keep the remote symbol cache distinct from legacy single-letter PNGs.
-        $path = dirname($path) . '/' . strtolower($set) . '-rarity-' . $symbol . '.png';
-        return $this->lookup($path, GathererCatalog::SET_SYMBOLS . "$code/small-$symbol-$code.png");
+        return $this->lookup(OracleInfo::getRarityCachePath($set, $source['key']), $source['url']);
     }
     
     private function lookup(string $path, string $url): ?string {
@@ -84,13 +46,13 @@ final class OracleImageCache {
             return $path;
         }
         $directory = dirname($path);
-        $lockDirectory = dirname($directory) . '/.locks';
+        $lockDirectory = dirname($directory) . DIRECTORY_SEPARATOR . '.locks';
         foreach ([$directory, $lockDirectory] as $folder) {
             if (! is_dir($folder) && ! @mkdir($folder, 0777, true) && ! is_dir($folder)) {
                 throw new RuntimeException('Could not create an image cache directory.');
             }
         }
-        $lock = fopen($lockDirectory . '/' . substr(hash('sha256', strtolower($path)), 0, 2) . '.lock', 'c');
+        $lock = fopen($lockDirectory . DIRECTORY_SEPARATOR . substr(hash('sha256', strtolower($path)), 0, 2) . '.lock', 'c');
         if ($lock === false) {
             throw new RuntimeException('Could not open the image cache lock.');
         }
@@ -107,14 +69,21 @@ final class OracleImageCache {
     }
     
     private function download(string $path, string $url): ?string {
-        try {
-            $response = $this->client->setUri($url)->send();
-        } catch (HttpException) {
+        $data = @file_get_contents($url);
+        if ($data === false || $data === '') {
             return null;
         }
-        $png = $response->isSuccess() ? $response->getBody() : '';
-        $info = str_starts_with($png, "\x89PNG\r\n\x1a\n") ? @getimagesizefromstring($png) : false;
-        if ($info === false || $info[2] !== IMAGETYPE_PNG) {
+        try {
+            $image = new Imagick();
+            $image->readImageBlob($data);
+            $image->setIteratorIndex(0);
+            if (strtolower($image->getImageFormat()) === OracleInfo::EXTENSION_CARDIMAGE) {
+                $png = $data;
+            } else {
+                $image->setImageFormat(OracleInfo::EXTENSION_CARDIMAGE);
+                $png = $image->getImageBlob();
+            }
+        } catch (ImagickException) {
             return null;
         }
         $temporary = tempnam(dirname($path), 'mtg-');

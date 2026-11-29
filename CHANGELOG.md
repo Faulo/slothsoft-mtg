@@ -10,7 +10,7 @@
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
 - Move the card sync from `/data/work` to `/cron/cards`.
-- Require the PHP MySQLi extension, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
+- Require the PHP MySQLi and Imagick extensions, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
 - Provision the local `mtg` database when DDEV starts.
 
 ### Fixed
@@ -18,7 +18,7 @@
 - Restore the Oracle import from the current Gatherer catalog and rebuild the local card XML used by search.
 - Flush cron log lines as jobs run and let browsers display streamed logs as they arrive in DDEV.
 - Link imported cards directly to their Gatherer printings using the current card URLs.
-- Restore ImageCache loading through the MTG host. Fetch missing Gatherer images on demand and cache each card PNG by set and name.
+- Restore ImageCache loading through the MTG host. Fetch missing images on demand from their stored URLs, convert them to PNG as needed, and cache them by set and name using Slothsoft Core's filename sanitizer.
 - Import new Oracle cards with a default price of zero and keep existing prices when Gatherer supplies no price.
 
 ## [1.0.14] - 2026-11-28

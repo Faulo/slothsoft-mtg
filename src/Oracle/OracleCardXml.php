@@ -66,7 +66,7 @@ final class OracleCardXml {
             return;
         }
         $set = explode('/', substr($symbolUrl, strlen(GathererCatalog::SET_SYMBOLS)), 2)[0];
-        if (! OracleImageCache::isSetCode($set)) {
+        if ($set === '') {
             return;
         }
         self::setImageUrls($node, [

@@ -4,23 +4,29 @@ declare(strict_types = 1);
 namespace Slothsoft\MTG\Oracle;
 
 use GuzzleHttp\Psr7\ServerRequest;
-use Laminas\Http\Client;
-use Laminas\Http\Client\Adapter\Test;
-use Laminas\Http\Response;
+use Imagick;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Core\ServerEnvironment;
 use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\OracleInfo;
 
 final class OracleImageCacheTest extends TestCase {
-    public function testFileNamesPreserveWordCharactersAndFitTheByteLimit(): void {
-        self::assertSame('Black_Lotus.png', OracleImageCache::cardFileName('Black Lotus'));
-        self::assertSame('_____.png', OracleImageCache::cardFileName('_____'));
-        self::assertNotSame(OracleImageCache::cardFileName('A B'), OracleImageCache::cardFileName('A/B'));
-        self::assertNotSame('NUL.png', OracleImageCache::cardFileName('NUL'));
-        $long = OracleImageCache::cardFileName(str_repeat('é', 100));
-        self::assertMatchesRegularExpression('/^\w+\.png$/uD', $long);
-        self::assertLessThanOrEqual(150, strlen($long));
+    /** @dataProvider cardFileNameProvider */
+    public function testCardFileNameUsesCoreSanitizer(string $name, string $expected): void {
+        self::assertSame($expected, OracleImageCache::cardFileName($name));
+    }
+    
+    /** @return iterable<string, array{string, string}> */
+    public function cardFileNameProvider(): iterable {
+        yield 'spaces' => ['Black Lotus', 'Black Lotus.png'];
+        yield 'underscores' => ['_____', '_____.png'];
+        yield 'comma' => ['Glimpse, the Unthinkable', 'Glimpse, the Unthinkable.png'];
+        yield 'periods and parentheses' => ['B.F.M. (Big Furry Monster)', 'B.F.M. (Big Furry Monster).png'];
+        yield 'apostrophe' => ["Aang's Defense", "Aang's Defense.png"];
+        yield 'colon' => ['Avengers: Under Siege', 'Avengers - Under Siege.png'];
+        yield 'split card' => ['Bind//Liberate', 'BindLiberate.png'];
+        yield 'exclamation mark' => ['Avengers Assemble!', 'Avengers Assemble.png'];
+        yield 'accent' => ['Jötun Grunt', 'Jotun Grunt.png'];
     }
     
     /**
@@ -29,34 +35,56 @@ final class OracleImageCacheTest extends TestCase {
      */
     public function testCardDownloadIsValidatedAndReused(): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
-        $adapter = new Test();
-        $client = new Client(null, ['adapter' => $adapter]);
-        $cache = new OracleImageCache($client);
-        $hash = str_repeat('a', 64);
+        $cache = new OracleImageCache();
+        $source = ServerEnvironment::getDataDirectory() . DIRECTORY_SEPARATOR . 'source';
         $card = [
             'name' => 'Fixture Adept',
-            'expansion_abbr' => 'FIX',
+            'expansion_abbr' => 'Fixture Set.1',
             'expansion_index' => 7,
-            'image' => GathererCatalog::CARD_IMAGES . "medium/$hash.webp"
+            'image' => $source
         ];
-        $path = ServerEnvironment::getDataDirectory() . '/images/set-fix/Fixture_Adept.png';
-        $response = new Response();
-        $response->setStatusCode(200)->setContent('Not a PNG');
-        $adapter->setResponse($response);
+        $path = implode(DIRECTORY_SEPARATOR, [ServerEnvironment::getDataDirectory(), 'images', 'set-fixture%20set%2E1', 'Fixture Adept.png']);
+        self::assertNotFalse(file_put_contents($source, 'Not an image'));
         self::assertNull($cache->card($card));
         self::assertFileDoesNotExist($path);
         
         $png = file_get_contents(__DIR__ . '/../../assets/images/color.u.png');
         self::assertIsString($png);
-        $response->setContent($png);
-        $adapter->setResponse($response);
+        self::assertNotFalse(file_put_contents($source, $png));
         self::assertSame($path, $cache->card($card));
-        self::assertSame(GathererCatalog::CARD_IMAGES . "medium/$hash.png", (string) $client->getUri());
         self::assertSame($png, file_get_contents($path));
         
-        $adapter->setNextRequestWillFail(true);
+        self::assertTrue(unlink($source));
         self::assertSame($path, $cache->card($card));
         self::assertNull($cache->card(array_replace($card, ['name' => 'Missing Art'])));
+    }
+    
+    /**
+     * @dataProvider sourceFormatProvider
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testDownloadConvertsSourceToPng(string $format): void {
+        ServerEnvironment::setDataDirectory(temp_dir(self::class));
+        $image = new Imagick();
+        $image->newImage(3, 2, '#ff0000', $format);
+        $source = 'data:application/octet-stream;base64,' . base64_encode($image->getImageBlob());
+        $cache = new OracleImageCache();
+        $card = $cache->card(['name' => 'Fixture Adept', 'expansion_abbr' => 'fix', 'image' => $source]);
+        $rarity = $cache->rarity('fix', 'Fixture', ['key' => 'fixture', 'url' => $source]);
+        foreach ([$card, $rarity] as $path) {
+            self::assertNotNull($path);
+            self::assertStringEndsWith('.png', $path);
+            $info = getimagesize($path);
+            self::assertIsArray($info);
+            self::assertSame([3, 2, IMAGETYPE_PNG], array_slice($info, 0, 3));
+        }
+    }
+    
+    /** @return iterable<string, array{string}> */
+    public function sourceFormatProvider(): iterable {
+        yield 'WebP' => ['WEBP'];
+        yield 'JPEG' => ['JPEG'];
     }
     
     /**

@@ -21,8 +21,8 @@ class WorkBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
         $set = $args->get('set');
-        if ($set !== null && (! is_string($set) || ! preg_match('/^[a-z0-9_-]+$/iD', $set))) {
-            throw new InvalidArgumentException('Expected a Gatherer set code.');
+        if ($set !== null && (! is_string($set) || $set === '')) {
+            throw new InvalidArgumentException('Expected a set code.');
         }
         $options = ['set' => $set === null ? null : strtoupper($set)];
         $writer = (new OracleWorkManager(8, 'mtg'))

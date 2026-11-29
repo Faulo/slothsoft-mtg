@@ -27,7 +27,7 @@ class CardImageBuilder implements ExecutableBuilderStrategyInterface {
         } else {
             $legacySet = $args->get('expansion_abbr', '');
             $index = $args->get('expansion_index', '');
-            $path = OracleImageCache::isSetCode($legacySet) && preg_match('/^\d+$/D', $index)
+            $path = $legacySet !== '' && preg_match('/^\d+$/D', $index)
                 ? OracleInfo::getImagePath(['expansion_abbr' => $legacySet, 'expansion_index' => $index]) : null;
         }
         if ($path === null || ! is_file($path)) {

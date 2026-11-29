@@ -27,6 +27,33 @@ final class GathererCatalog {
         $this->loader = new RemoteDocumentLoader($client);
     }
     
+    public static function cardImageKey(string $image): string {
+        // Older imports stored PNG URLs for the same printing as the catalog's WebP URLs.
+        if (str_starts_with($image, self::CARD_IMAGES . 'medium/')) {
+            return preg_replace('/\.(?:png|webp)$/D', '', $image) ?? $image;
+        }
+        return $image;
+    }
+    
+    /** @return array{key: string, url: string} */
+    public static function rarityImageSource(string $set, string $rarity): array {
+        $rarity = strtolower($rarity);
+        $symbol = match ($rarity) {
+            'c', 'l', 'land', 'basic land' => 'common',
+            'u' => 'uncommon',
+            'r' => 'rare',
+            'm', 'mythic rare' => 'mythic',
+            'b' => 'bonus',
+            's' => 'special',
+            default => $rarity
+        };
+        $code = rawurlencode(strtoupper($set));
+        return [
+            'key' => $symbol,
+            'url' => self::SET_SYMBOLS . "$code/small-" . rawurlencode($symbol) . "-$code.png"
+        ];
+    }
+    
     /** @return iterable<string, string> Set code to display name. */
     public function getSets(): iterable {
         foreach ($this->getItems('/sets', 'sets') as $set) {
@@ -187,8 +214,8 @@ final class GathererCatalog {
             }
         }
         $image = is_array($item['imageUrls'] ?? null) ? ($item['imageUrls']['medium'] ?? '') : '';
-        if ((! is_string($image) || ! str_starts_with($image, self::CARD_IMAGES)) && preg_match('/^[a-f0-9]{64}$/iD', $resourceId)) {
-            $image = self::CARD_IMAGES . 'medium/' . $resourceId . '.webp';
+        if ((! is_string($image) || $image === '') && preg_match('/^[a-f0-9]{64}$/iD', $resourceId)) {
+            $image = self::CARD_IMAGES . 'medium/' . $resourceId . '.png';
         }
         $slug = self::text($item, 'nameKebab');
         $locale = is_array($item['language'] ?? null) ? self::text($item['language'], 'code') : '';
@@ -207,7 +234,7 @@ final class GathererCatalog {
             'description' => $description,
             'flavor' => self::text($item, 'flavorText'),
             'legality' => implode("\n", $legalities),
-            'image' => is_string($image) && str_starts_with($image, self::CARD_IMAGES) ? $image : ''
+            'image' => is_string($image) ? $image : ''
         ];
         return $row + ['colors' => OracleInfo::getCardColors($row)];
     }

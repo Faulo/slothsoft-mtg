@@ -22,9 +22,9 @@ To refresh one set, append `?set=VMA` to the Farah URL or open the [VMA sync end
 
 ## Card images
 
-ImageCache requests card and rarity PNGs from the MTG host. A cache miss downloads the PNG from Gatherer and stores it under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black_Lotus.png`. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
+ImageCache requests card and rarity PNGs from the MTG host. On a cache miss, the host reads the stored image URL through PHP's stream wrappers, including FTP, and uses Imagick to convert source images to PNG as needed. It saves them under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black Lotus.png`. Gatherer supplies missing symbols for its sets. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
 
-For optional warmup, resolve `farah://slothsoft@mtg/cron/images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all imported Gatherer sets from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
+For optional warmup, resolve `farah://slothsoft@mtg/cron/images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all sets with stored image URLs from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
 
 In DDEV, run the warmup from the web document root so the CLI and web requests use the same default data directory.
 

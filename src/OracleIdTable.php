@@ -369,19 +369,23 @@ class OracleIdTable extends OracleTable {
     }
     
     private function syncedImageQuery(): string {
-        return sprintf('image LIKE "%s%%"', $this->dbmsTable->escape(GathererCatalog::CARD_IMAGES));
+        return sprintf('(oracle_url LIKE "%s/%%" OR image LIKE "%s%%")', $this->dbmsTable->escape(GathererCatalog::URL), $this->dbmsTable->escape(GathererCatalog::CARD_IMAGES));
     }
     
     /** @return list<string> */
-    public function getGathererImageSets(): array {
-        $sets = $this->dbmsTable->select('DISTINCT expansion_abbr', $this->syncedImageQuery()) ?? throw new RuntimeException('Could not read image set codes.');
+    public function getImageSets(): array {
+        $sets = $this->dbmsTable->select('DISTINCT expansion_abbr', 'image <> \'\'') ?? throw new RuntimeException('Could not read image set codes.');
         return array_values(array_filter($sets, is_string(...)));
     }
     
     /** @return list<array<string, mixed>> */
-    public function getGathererCardsForImageWarmup(string $set): array {
-        $rows = $this->dbmsTable->select(true, ['expansion_abbr' => $set], 'AND ' . $this->syncedImageQuery() . ' ORDER BY oracle_id DESC');
+    public function getCardsForImageWarmup(string $set): array {
+        $rows = $this->dbmsTable->select(true, ['expansion_abbr' => $set], 'AND image <> \'\' ORDER BY oracle_id DESC');
         return array_values($rows ?? throw new RuntimeException('Could not read cards for the image warmup.'));
+    }
+    
+    public function hasGathererImages(string $set): bool {
+        return (bool) $this->dbmsTable->select('id', ['expansion_abbr' => $set], 'AND ' . $this->syncedImageQuery() . ' LIMIT 1');
     }
     
     /**
@@ -454,7 +458,7 @@ class OracleIdTable extends OracleTable {
                 }
             }
             if ($existing['image'] !== '' && str_starts_with($existing['image'], GathererCatalog::CARD_IMAGES)) {
-                $samePrinting = $existing['image'] === $data['image'];
+                $samePrinting = GathererCatalog::cardImageKey($existing['image']) === GathererCatalog::cardImageKey($data['image']);
             } else {
                 $samePrinting = $existing['name'] === $data['name'] && $existing['expansion_abbr'] === $data['expansion_abbr'];
             }

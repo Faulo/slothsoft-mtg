@@ -165,23 +165,47 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-lotus-playtest', $lotus->getAttribute('href-oracle'));
             self::assertLessThan(0, $oracle->getIdTable()->getCardByName('Fixture Lotus')['oracle_id'] ?? 0);
             
+            $table = $oracle->getIdTable();
+            $imported = $table->getCardListByName('Fixture Adept')[0] ?? null;
+            self::assertIsArray($imported);
+            self::assertSame(self::CARD_IMAGE, $imported['image']);
+            unset($imported['id']);
+            $otherSet = 'local set.1';
+            self::assertTrue($table->createRow([
+                    'name' => 'Local Art',
+                    'oracle_id' => 123,
+                    'oracle_url' => '',
+                    'expansion_abbr' => $otherSet,
+                    'image' => 'ftp://images.example.test/fixture.jpg'
+                ] + $imported));
+            
             ServerEnvironment::setDataDirectory(temp_dir(self::class));
             $imageDirectory = OracleInfo::getSetImageDirectory('fix');
             self::assertTrue(mkdir($imageDirectory, 0777, true));
             foreach ([OracleImageCache::cardFileName('Fixture Adept'), OracleImageCache::cardFileName('Fixture Lotus'), 'fix-c.png'] as $file) {
-                self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $imageDirectory . '/' . $file));
+                self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $imageDirectory . DIRECTORY_SEPARATOR . $file));
             }
+            $localImageDirectory = OracleInfo::getSetImageDirectory($otherSet);
+            self::assertTrue(mkdir($localImageDirectory, 0777, true));
+            self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $localImageDirectory . DIRECTORY_SEPARATOR . OracleImageCache::cardFileName('Local Art')));
             $warmup = (new OracleWorkManager(2, $database))->thenDo(PrepareImages::class, ['set' => null])->thenWait()->thenDo(End::class);
-            $this->assertLogOrder(implode('', iterator_to_array($warmup->toChunks(), false)), 'Preparing images for 1 sets.', 'fix: 3/3 images available.', 'End: Finished!');
+            $warmupLog = implode('', iterator_to_array($warmup->toChunks(), false));
+            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'fix: 3/3 images available.', 'End: Finished!');
+            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'local set.1: 1/1 images available.', 'End: Finished!');
             self::assertSame('Fixture Lotus', $oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'fix')['name'] ?? null);
             self::assertNull($oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'absent'));
             
-            self::assertTrue($oracle->getIdTable()->updateRowByName(['price' => 2.5], 'Fixture Adept'));
+            $oldImage = GathererCatalog::CARD_IMAGES . 'medium/fixture.png';
+            self::assertTrue($table->updateRowByName(['price' => 2.5, 'image' => $oldImage], 'Fixture Adept'));
+            self::assertSame($oldImage, $table->getCardByName('Fixture Adept')['image'] ?? null);
             $card['oracleText'] = 'Draw two cards.';
             $this->storePage($cache, self::SET_PAGE . '?page=2', 'cards', 2, 2, [$card, $playtest]);
             $retry = (new OracleWorkManager(2, $database))->thenDo(PrepareGatherer::class)->thenWait()->thenDo(PrepareXml::class);
             $retryLog = implode('', iterator_to_array($retry->toChunks(), false));
             self::assertStringContainsString('FetchXml: Wrote XML for 2 cards!', $retryLog);
+            $reimported = $table->getCardListByName('Fixture Adept') ?? [];
+            self::assertCount(1, $reimported);
+            self::assertSame(self::CARD_IMAGE, $reimported[0]['image']);
             self::assertSame('2.5', (string) ($oracle->getIdTable()->getCardByName('Fixture Adept')['price'] ?? ''));
             self::assertStringContainsString('Draw two cards.', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
         } finally {

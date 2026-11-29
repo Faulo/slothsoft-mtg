@@ -171,45 +171,21 @@ class OracleInfo {
      * @throws DOMException
      */
     public static function getTypeFragment(DOMDocument $dataDoc): DOMDocumentFragment {
-        static $retFragment = null;
-        if (! $retFragment) {
-            $xml = '';
-            foreach (self::$_typeList as $name) {
-                $xml .= sprintf('<type>%s</type>', $name);
-            }
-            $retFragment = self::domHelper()->parse($xml);
-        }
-        return self::importFragment($dataDoc, $retFragment);
+        return self::createLabelFragment($dataDoc, 'smo:type', self::$_typeList);
     }
     
     /**
      * @throws DOMException
      */
     public static function getRarityFragment(DOMDocument $dataDoc): DOMDocumentFragment {
-        static $retFragment = null;
-        if (! $retFragment) {
-            $xml = '';
-            foreach (self::$_rarityList as $name) {
-                $xml .= sprintf('<rarity>%s</rarity>', $name);
-            }
-            $retFragment = self::domHelper()->parse($xml);
-        }
-        return self::importFragment($dataDoc, $retFragment);
+        return self::createLabelFragment($dataDoc, 'smo:rarity', self::$_rarityList);
     }
     
     /**
      * @throws DOMException
      */
     public static function getColorFragment(DOMDocument $dataDoc): DOMDocumentFragment {
-        static $retFragment = null;
-        if (! $retFragment) {
-            $xml = '';
-            foreach (self::$_colorList as $name) {
-                $xml .= sprintf('<color>%s</color>', $name);
-            }
-            $retFragment = self::domHelper()->parse($xml);
-        }
-        return self::importFragment($dataDoc, $retFragment);
+        return self::createLabelFragment($dataDoc, 'smo:color', self::$_colorList);
     }
     
     /**
@@ -223,7 +199,7 @@ class OracleInfo {
             $retFragment = $doc->createDocumentFragment();
             foreach (self::getSetList() as $set) {
                 $time = strtotime($set['date']);
-                $node = $doc->createElement('set');
+                $node = $doc->createElementNS(Oracle::XML_NAMESPACE, 'smo:set');
                 $attributes = [
                     'href' => $set['href'],
                     'date' => $set['date'],
@@ -246,16 +222,18 @@ class OracleInfo {
      * @throws DOMException
      */
     public static function getLegalityFragment(DOMDocument $dataDoc): DOMDocumentFragment {
-        static $retFragment = null;
-        if (! $retFragment) {
-            $nameList = self::$_legalityList;
-            $xml = '';
-            foreach ($nameList as $name) {
-                $xml .= sprintf('<legality>%s</legality>', $name);
-            }
-            $retFragment = self::domHelper()->parse($xml);
+        return self::createLabelFragment($dataDoc, 'smo:legality', self::$_legalityList);
+    }
+    
+    /** @param list<string> $labels */
+    private static function createLabelFragment(DOMDocument $document, string $element, array $labels): DOMDocumentFragment {
+        $fragment = $document->createDocumentFragment();
+        foreach ($labels as $label) {
+            $node = $document->createElementNS(Oracle::XML_NAMESPACE, $element);
+            $node->appendChild($document->createTextNode($label));
+            $fragment->appendChild($node);
         }
-        return self::importFragment($dataDoc, $retFragment);
+        return $fragment;
     }
     
     /**

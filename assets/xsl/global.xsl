@@ -2,15 +2,29 @@
 <xsl:stylesheet version="1.0" xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:php="http://php.net/xsl" xmlns:func="http://exslt.org/functions"
 	xmlns:str="http://exslt.org/strings" xmlns:mtg="http://slothsoft.net/MTG/"
+	xmlns:smo="http://schema.slothsoft.net/mtg/oracle" exclude-result-prefixes="smo"
 	extension-element-prefixes="php func str mtg">
 
 	<xsl:variable name="rootPage" select="(/data/*[@data-cms-name='/core/sites']//*[@current])[1]" />
+
+	<func:function name="mtg:card-colors">
+		<xsl:param name="card" />
+		<xsl:choose>
+			<xsl:when test="$card[self::smo:card]">
+				<func:result select="concat(number($card/smo:color = 'White'), number($card/smo:color = 'Blue'),
+					number($card/smo:color = 'Black'), number($card/smo:color = 'Red'), number($card/smo:color = 'Green'))" />
+			</xsl:when>
+			<xsl:otherwise>
+				<func:result select="string($card/@colors)" />
+			</xsl:otherwise>
+		</xsl:choose>
+	</func:function>
 
 	<func:function name="mtg:card-has-colors">
 		<xsl:param name="card" />
 		<xsl:param name="colors" select="'00000'" />
 
-		<xsl:variable name="c" select="str:tokenize($card/@colors, '')" /><!--cardColors -->
+		<xsl:variable name="c" select="str:tokenize(mtg:card-colors($card), '')" />
 		<xsl:variable name="t" select="str:tokenize($colors, '')" /><!--testColors -->
 
 		<func:result select="$t[1]+$c[1]=2 or $t[2]+$c[2]=2 or $t[3]+$c[3]=2 or $t[4]+$c[4]=2 or $t[5]+$c[5]=2" />
@@ -20,7 +34,7 @@
 		<xsl:param name="card" />
 		<xsl:param name="colors" select="'00000'" />
 
-		<xsl:variable name="c" select="str:tokenize($card/@colors, '')" /><!--cardColors -->
+		<xsl:variable name="c" select="str:tokenize(mtg:card-colors($card), '')" />
 		<xsl:variable name="t" select="str:tokenize($colors, '')" /><!--testColors -->
 
 		<func:result
@@ -31,7 +45,7 @@
 		<xsl:param name="card" />
 		<xsl:param name="colors" select="'00000'" />
 
-		<xsl:variable name="c" select="str:tokenize($card/@colors, '')" /><!--cardColors -->
+		<xsl:variable name="c" select="str:tokenize(mtg:card-colors($card), '')" />
 		<xsl:variable name="t" select="str:tokenize($colors, '')" /><!--testColors -->
 
 		<func:result select="$t[1]=$c[1] and $t[2]=$c[2] and $t[3]=$c[3] and $t[4]=$c[4] and $t[5]=$c[5]" />
@@ -46,7 +60,7 @@
 	<func:function name="mtg:cards-by-expansion">
 		<xsl:param name="expansion" />
 
-		<func:result select="php:functionString('MTG\OracleXSLT::cardsByExpansion', $expansion)" />
+		<func:result select="php:function('Slothsoft\MTG\OracleXSLT::cardsByExpansion', string($expansion))" />
 	</func:function>
 
 	<xsl:template name="search.internal">
@@ -174,85 +188,88 @@
 		<xsl:param name="deck" select="deck" />
 		<xsl:param name="mode" select="'default'" />
 		<xsl:for-each select="$deck">
+			<xsl:variable name="cards" select="smo:card | card" />
+			<xsl:variable name="categories" select="smo:categories | categories" />
+			<xsl:variable name="stock" select="sum((.//smo:card | .//card)/@stock)" />
 			<div class="deck" data-mode="{$mode}">
 				<xsl:choose>
 					<xsl:when test="$mode = 'default'">
 						<xsl:call-template name="deck.mana" />
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@type" />
-							<xsl:with-param name="categoryList" select="categories/type" />
+							<xsl:with-param name="sortList" select="$cards/@type" />
+							<xsl:with-param name="categoryList" select="$categories/smo:type | $categories/type" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'color'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/color" />
-							<xsl:with-param name="categoryList" select="categories/color" />
+							<xsl:with-param name="sortList" select="$cards/smo:color | $cards/color" />
+							<xsl:with-param name="categoryList" select="$categories/smo:color | $categories/color" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'rarity'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@rarity" />
-							<xsl:with-param name="categoryList" select="categories/rarity" />
+							<xsl:with-param name="sortList" select="$cards/@rarity" />
+							<xsl:with-param name="categoryList" select="$categories/smo:rarity | $categories/rarity" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'expansion'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select=".//card/set" />
-							<xsl:with-param name="categoryList" select="categories/set" />
+							<xsl:with-param name="sortList" select=".//smo:card/smo:set | .//card/set" />
+							<xsl:with-param name="categoryList" select="$categories/smo:set | $categories/set" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'legality'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/legality" />
-							<xsl:with-param name="categoryList" select="categories/legality" />
+							<xsl:with-param name="sortList" select="$cards/smo:legality | $cards/legality" />
+							<xsl:with-param name="categoryList" select="$categories/smo:legality | $categories/legality" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'edit'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@type" />
-							<xsl:with-param name="categoryList" select="categories/type" />
+							<xsl:with-param name="sortList" select="$cards/@type" />
+							<xsl:with-param name="categoryList" select="$categories/smo:type | $categories/type" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="sum(.//card/@stock) &lt;= 100" />
+							<xsl:with-param name="open" select="$stock &lt;= 100" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'search'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@type" />
-							<xsl:with-param name="categoryList" select="../deck/categories/type" />
+							<xsl:with-param name="sortList" select="smo:card/@type" />
+							<xsl:with-param name="categoryList" select="../deck/categories/type | ../deck/smo:categories/smo:type" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="count(.//card) &lt;= 500" />
+							<xsl:with-param name="open" select="count(smo:card) &lt;= 500" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'filter'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@type" />
-							<xsl:with-param name="categoryList" select="../deck/categories/type" />
+							<xsl:with-param name="sortList" select="smo:card/@type" />
+							<xsl:with-param name="categoryList" select="../deck/categories/type | ../deck/smo:categories/smo:type" />
 							<xsl:with-param name="mode" select="$mode" />
-							<xsl:with-param name="open" select="count(.//card) &lt;= 500" />
+							<xsl:with-param name="open" select="count(smo:card) &lt;= 500" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'oracle'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@type" />
-							<xsl:with-param name="categoryList" select="../categories/type" />
+							<xsl:with-param name="sortList" select="smo:card/@type" />
+							<xsl:with-param name="categoryList" select="../smo:categories/smo:type" />
 							<xsl:with-param name="mode" select="'view'" />
-							<xsl:with-param name="open" select="count(.//card) &lt;= 500" />
+							<xsl:with-param name="open" select="count(smo:card) &lt;= 500" />
 						</xsl:call-template>
 					</xsl:when>
 					<xsl:when test="$mode = 'booster'">
 						<xsl:call-template name="categoryList">
-							<xsl:with-param name="sortList" select="card/@rarity" />
-							<xsl:with-param name="categoryList" select="../categories/rarity" />
+							<xsl:with-param name="sortList" select="smo:card/@rarity" />
+							<xsl:with-param name="categoryList" select="../smo:categories/smo:rarity" />
 							<xsl:with-param name="mode" select="'view'" />
 							<xsl:with-param name="open" select="true()" />
 						</xsl:call-template>
@@ -271,7 +288,7 @@
 			<xsl:variable name="name" select="." />
 			<xsl:choose>
 				<xsl:when test="$name = 'Colorless'">
-					<xsl:variable name="cardList" select="$sortList[. = $name]/parent::card[count(color) = 1]" />
+					<xsl:variable name="cardList" select="$sortList[. = $name]/parent::*[self::smo:card or self::card][count(smo:color | color) = 1]" />
 					<xsl:if test="count($cardList)">
 						<details class="category" data-category="{$name}">
 							<summary>
@@ -312,9 +329,9 @@
 			</xsl:choose>
 		</xsl:for-each>
 
-		<xsl:if test="count(sideboard/card)">
+		<xsl:if test="sideboard/smo:card | sideboard/card">
 			<xsl:variable name="name" select="'Sideboard'" />
-			<xsl:variable name="cardList" select="sideboard/card" />
+			<xsl:variable name="cardList" select="sideboard/smo:card | sideboard/card" />
 			<details class="category" data-category="{$name}">
 				<summary>
 					<xsl:call-template name="cardList.title">
@@ -330,8 +347,9 @@
 			</details>
 		</xsl:if>
 
-		<xsl:if test="count(.//card)">
-			<xsl:variable name="cardList" select=".//card" />
+		<xsl:variable name="allCards" select=".//smo:card | .//card" />
+		<xsl:if test="$allCards">
+			<xsl:variable name="cardList" select="$allCards" />
 			<details class="category" data-category="Export">
 				<summary>
 					<xsl:call-template name="cardList.title">
@@ -496,17 +514,17 @@
 		<xsl:for-each select="$card">
 			<nav class="clicked-show">
 				<span class="image">
-					<img data-src="{@href-rarity}" alt="{substring(@rarity, 1, 1)}" title="{set} - {@rarity}" />
+					<img data-src="{@href-rarity}" alt="{substring(@rarity, 1, 1)}" title="{smo:set | set} - {@rarity}" />
 				</span>
 				<xsl:choose>
 					<xsl:when test="@href-set">
 						<a href="{@href-set}" class="clicked-show" rel="external">
-							<xsl:value-of select="set" />
+							<xsl:value-of select="smo:set | set" />
 						</a>
 					</xsl:when>
 					<xsl:otherwise>
 						<span class="clicked-show">
-							<xsl:value-of select="set" />
+							<xsl:value-of select="smo:set | set" />
 						</span>
 					</xsl:otherwise>
 				</xsl:choose>
@@ -523,7 +541,7 @@
 					</xsl:when>
 					<xsl:when test="@stock">
 						<code class="button">
-							<input type="text" pattern="-?\d+" required="required" value="{@stock}" name="stock[{name(..)}][{@name}]"
+							<input type="text" pattern="-?\d+" required="required" value="{@stock}" name="stock[{local-name(..)}][{@name}]"
 								tabindex="1" title="number of these cards in the deck">
 								<xsl:if test="$mode != 'edit'">
 									<xsl:attribute name="disabled">disabled</xsl:attribute>
@@ -622,9 +640,9 @@
 	</xsl:template>
 
 	<xsl:template name="deck.mana">
-		<xsl:param name="cardList" select=".//card" />
+		<xsl:param name="cardList" select=".//smo:card | .//card" />
 		<xsl:variable name="filterList" select="$cardList[@type != 'Land']" />
-		<xsl:variable name="colorList" select="categories/color" />
+		<xsl:variable name="colorList" select="smo:categories/smo:color | categories/color" />
 
 		<!-- <fieldset class="colors"> <legend>Color Distribution</legend> <table> <caption></caption> <thead> <tr> <th/> <th data-category="Common">Total</th> 
 			<xsl:for-each select="$colorList"> <th data-category="{.}"><xsl:value-of select="."/></th> </xsl:for-each> </tr> </thead> 

@@ -19,7 +19,8 @@ class OracleXSLT {
         $dataDoc = new DOMDocument();
         $oracle = new Oracle('mtg', $dataDoc);
         
-        $retNode = $dataDoc->createElement('oracle');
+        $retNode = $dataDoc->createElementNS(Oracle::XML_NAMESPACE, 'smo:oracle');
+        $retNode->setAttribute('version', Oracle::XML_VERSION);
         
         $retNode->appendChild($oracle->createCategoriesElement($dataDoc));
         $retNode->appendChild($oracle->createSearchElement($dataDoc, $query));

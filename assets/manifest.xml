@@ -3,6 +3,9 @@
 	<resource-directory name="css" type="text/css" />
 	<resource-directory name="js" type="application/javascript" />
 	<resource-directory name="xsl" type="application/xslt+xml" />
+    <directory name="schema">
+        <resource-directory name="oracle" type="application/x-xsd+xml" />
+    </directory>
 
 	<resource-directory name="images" type="image/png" />
 

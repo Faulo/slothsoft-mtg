@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:ssv="http://schema.slothsoft.net/schema/versioning" xmlns:smo="http://schema.slothsoft.net/mtg/oracle" targetNamespace="http://schema.slothsoft.net/mtg/oracle"
+            elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.0">
+
+    <xsd:annotation>
+        <xsd:appinfo>
+            <ssv:info version="1.0">
+                <ssv:name>Magic: the Gathering Oracle</ssv:name>
+                <ssv:version>1.0</ssv:version>
+                <ssv:revision>R20261129</ssv:revision>
+                <ssv:prefix>smo</ssv:prefix>
+                <ssv:namespace>http://schema.slothsoft.net/mtg/oracle</ssv:namespace>
+                <ssv:author email="daniel.lio.schulz@gmail.com">Daniel Schulz</ssv:author>
+                <ssv:description>Oracle card records, search results, and category and collection data.</ssv:description>
+                <ssv:changelog><![CDATA[
+*** Version 1.0 ***
+    R20261129
+        - initial release
+                ]]></ssv:changelog>
+            </ssv:info>
+        </xsd:appinfo>
+    </xsd:annotation>
+
+    <xsd:attributeGroup name="schemaVersion">
+        <xsd:attribute name="version" type="xsd:token" use="required" fixed="1.0" />
+    </xsd:attributeGroup>
+
+    <xsd:element name="oracle">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element ref="smo:categories" />
+                <xsd:element ref="smo:search" minOccurs="0" />
+            </xsd:sequence>
+            <xsd:attributeGroup ref="smo:schemaVersion" />
+        </xsd:complexType>
+    </xsd:element>
+
+    <xsd:element name="categories">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="type" type="xsd:string" maxOccurs="unbounded" />
+                <xsd:element name="rarity" type="xsd:string" maxOccurs="unbounded" />
+                <xsd:element name="color" type="xsd:string" maxOccurs="unbounded" />
+                <xsd:element name="set" type="smo:setMetadata" minOccurs="0" maxOccurs="unbounded" />
+                <xsd:element name="legality" type="xsd:string" maxOccurs="unbounded" />
+            </xsd:sequence>
+            <xsd:attributeGroup ref="smo:schemaVersion" />
+        </xsd:complexType>
+    </xsd:element>
+
+    <xsd:complexType name="setMetadata">
+        <xsd:simpleContent>
+            <xsd:extension base="xsd:string">
+                <xsd:attribute name="href" type="xsd:anyURI" use="required" />
+                <xsd:attribute name="date" type="xsd:string" use="required" />
+                <xsd:attribute name="date-year" type="xsd:string" use="required" />
+                <xsd:attribute name="date-month" type="xsd:string" use="required" />
+                <xsd:attribute name="date-day" type="xsd:string" use="required" />
+                <xsd:attribute name="type" type="xsd:string" use="required" />
+            </xsd:extension>
+        </xsd:simpleContent>
+    </xsd:complexType>
+
+    <xsd:element name="search">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element ref="smo:card" minOccurs="0" maxOccurs="unbounded" />
+            </xsd:sequence>
+            <xsd:attributeGroup ref="smo:schemaVersion" />
+            <xsd:attribute name="stock" type="xsd:integer" use="required" />
+            <xsd:attribute name="query" type="xsd:string" use="required" />
+            <xsd:attribute name="query-name" type="xsd:string" use="required" />
+            <xsd:attribute name="query-type" type="xsd:string" use="required" />
+            <xsd:attribute name="query-rarity" type="xsd:string" use="required" />
+            <xsd:attribute name="query-expansion_name" type="xsd:string" use="required" />
+            <xsd:attribute name="query-description" type="xsd:string" use="required" />
+            <xsd:attribute name="query-cost" type="xsd:string" use="required" />
+            <xsd:attribute name="query-legality" type="xsd:string" use="required" />
+            <xsd:attribute name="query-cmc" type="xsd:string" use="required" />
+            <xsd:attribute name="query-expansion_abbr" type="xsd:string" use="required" />
+            <xsd:attribute name="query-expansion_number" type="xsd:string" use="required" />
+            <xsd:attribute name="query-flavor" type="xsd:string" />
+            <xsd:attribute name="query-colors" type="xsd:string" />
+            <xsd:attribute name="query-price_gt" type="xsd:string" />
+            <xsd:anyAttribute namespace="##local" processContents="skip" />
+        </xsd:complexType>
+    </xsd:element>
+
+    <xsd:element name="card">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="set" type="xsd:string" />
+                <xsd:element name="color" type="xsd:string" maxOccurs="unbounded" />
+                <xsd:element name="legality" type="xsd:string" minOccurs="0" maxOccurs="unbounded" />
+            </xsd:sequence>
+            <xsd:attributeGroup ref="smo:schemaVersion" />
+            <xsd:attribute name="name" type="xsd:string" use="required" />
+            <xsd:attribute name="description" type="xsd:string" use="required" />
+            <xsd:attribute name="cost" type="xsd:string" use="required" />
+            <xsd:attribute name="cmc" type="xsd:nonNegativeInteger" use="required" />
+            <xsd:attribute name="price" type="xsd:double" use="required" />
+            <xsd:attribute name="type" type="xsd:string" use="required" />
+            <xsd:attribute name="type-line" type="xsd:string" use="required" />
+            <xsd:attribute name="rarity" type="xsd:string" use="required" />
+            <xsd:attribute name="href-oracle" type="xsd:anyURI" />
+            <xsd:attribute name="href-image" type="xsd:anyURI" use="required" />
+            <xsd:attribute name="href-rarity" type="xsd:anyURI" use="required" />
+            <xsd:attribute name="stock" type="xsd:integer" />
+            <xsd:attribute name="owned" type="xsd:string" fixed="" />
+        </xsd:complexType>
+    </xsd:element>
+
+    <xsd:element name="checklist" type="smo:collection" />
+    <xsd:element name="pricelist" type="smo:collection" />
+
+    <xsd:complexType name="collection">
+        <xsd:sequence>
+            <xsd:element name="set" minOccurs="0" maxOccurs="unbounded">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element ref="smo:card" minOccurs="0" maxOccurs="unbounded" />
+                    </xsd:sequence>
+                    <xsd:attribute name="name" type="xsd:string" use="required" />
+                    <xsd:attribute name="href" type="xsd:anyURI" />
+                </xsd:complexType>
+            </xsd:element>
+        </xsd:sequence>
+        <xsd:attributeGroup ref="smo:schemaVersion" />
+    </xsd:complexType>
+</xsd:schema>

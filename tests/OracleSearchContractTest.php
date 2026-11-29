@@ -29,19 +29,22 @@ final class OracleSearchContractTest extends TestCase {
         }))->willReturn(['Forest']);
         $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
         //language=XML
-        $cardXml = '<card name="Forest" rarity="Common"/>';
+        $cardXml = '<smo:card xmlns:smo="' . Oracle::XML_NAMESPACE . '" name="Forest" rarity="Common"/>';
         $xml->expects($this->once())->method('getXMLListByNameList')->with(['Forest'])->willReturn([$cardXml]);
         $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getIdTable', 'getXMLTable'])->getMock();
         $oracle->method('getIdTable')->willReturn($ids);
         $oracle->method('getXMLTable')->willReturn($xml);
         $result = $oracle->createSearchElement($doc, $input);
         $doc->appendChild($result);
-        $this->assertSame('search', $result->tagName);
+        $this->assertSame('smo:search', $result->tagName);
+        $this->assertSame(Oracle::XML_VERSION, $result->getAttribute('version'));
         $this->assertSame('1', $result->getAttribute('stock'));
         foreach ($expected as $key => $value) {
             $this->assertSame($value, $result->getAttribute('query-' . $key));
         }
-        $this->assertSame('Forest', (new DOMXPath($doc))->evaluate('string(/search/card/@name)'));
+        $xpath = new DOMXPath($doc);
+        $xpath->registerNamespace('smo', Oracle::XML_NAMESPACE);
+        $this->assertSame('Forest', $xpath->evaluate('string(/smo:search/smo:card/@name)'));
     }
     
     /** @dataProvider oracleUrlProvider */
@@ -68,6 +71,7 @@ final class OracleSearchContractTest extends TestCase {
         $fragment = $oracle->createCardFragment($doc, ['Rock & Roll']);
         foreach ([$fragment?->firstChild, $oracle->createCardElement($doc, 'Rock & Roll')] as $card) {
             self::assertInstanceOf(DOMElement::class, $card);
+            self::assertSame(Oracle::XML_NAMESPACE, $card->namespaceURI);
             self::assertSame('/slothsoft@mtg/image-card?name=Rock%20%26%20Roll&set=fix', $card->getAttribute('href-image'));
             self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=uncommon', $card->getAttribute('href-rarity'));
             self::assertSame($oracleUrl !== null, $card->hasAttribute('href-oracle'));

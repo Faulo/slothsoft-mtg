@@ -5,12 +5,13 @@
 ### Added
 
 - Add `farah://slothsoft@mtg/cron/images` for optional image cache warmup with a set filter and streamed progress.
+- Publish Oracle XML schema version 1.0 at `farah://slothsoft@mtg/schema/oracle/1.0`.
 
 ### Changed
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
 - Move the card sync from `/data/work` to `/cron/cards`.
-- Rebuild the Oracle database and search XML for v2. Search uses the image routes written by the new import.
+- Rebuild the Oracle database and search XML for v2. Oracle XML and its search templates use the `http://schema.slothsoft.net/mtg/oracle` namespace.
 - Require the PHP MySQLi and Imagick extensions, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
 - Provision the local `mtg` database when DDEV starts.
 

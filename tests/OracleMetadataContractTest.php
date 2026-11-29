@@ -26,10 +26,10 @@ final class OracleMetadataContractTest extends TestCase {
             'type' => 'expansion set'
         ]]);
         $doc = new DOMDocument();
-        $root = $doc->createElement('sets');
+        $root = (new Oracle('mtg'))->createCategoriesElement($doc);
         $doc->appendChild($root);
-        $root->appendChild(OracleInfo::getSetFragment($doc));
-        $set = $doc->getElementsByTagName('set')->item(0);
+        $this->assertTrue($doc->schemaValidate('farah://slothsoft@mtg/schema/oracle/1.0'));
+        $set = $doc->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'set')->item(0);
         $this->assertNotNull($set);
         $this->assertSame('Duel & Decks', $set->textContent);
         $this->assertSame('https://fixtures.example.test/?a=1&b=2', $set->getAttribute('href'));

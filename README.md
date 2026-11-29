@@ -20,6 +20,8 @@ ddev exec --raw -- php -r 'require "vendor/autoload.php"; $url = Slothsoft\Farah
 
 To refresh one set, append `?set=VMA` to the Farah URL or open the [VMA sync endpoint](https://slothsoft-mtg.ddev.site/cron/cards?set=VMA). After the XML phase finishes, try [searching the local database for lotus](https://slothsoft-mtg.ddev.site/html/search?search-query%5Bname%5D=lotus).
 
+Oracle XML uses the `http://schema.slothsoft.net/mtg/oracle` namespace with prefix `smo`. Farah serves version 1.0 of the schema at `farah://slothsoft@mtg/schema/oracle/1.0`. Rebuild stored card XML with the v2 import before serving search results. [Oracle schema source](assets/schema/oracle/1.0.xsd)
+
 ## Card images
 
 ImageCache requests card and rarity PNGs from the MTG host. On a cache miss, the host reads the stored image URL through PHP's stream wrappers, including FTP, and uses Imagick to convert source images to PNG as needed. It saves them under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black Lotus.png`. Gatherer supplies missing symbols for its sets. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.

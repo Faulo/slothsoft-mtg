@@ -15,6 +15,9 @@ use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\Core\DOMHelper;
 
 class Oracle implements Serializable {
+    public const XML_NAMESPACE = 'http://schema.slothsoft.net/mtg/oracle';
+    
+    public const XML_VERSION = '1.0';
     
     private ?DOMDocument $doc;
     
@@ -154,7 +157,8 @@ class Oracle implements Serializable {
             static fn(array|string $value): string => is_array($value) ? implode(' ', $value) : $value,
             array_merge($defaults, $query)
         );
-        $retNode = $dataDoc->createElement('search');
+        $retNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:search');
+        $retNode->setAttribute('version', self::XML_VERSION);
         $retNode->setAttribute('query', ($query['name'] !== '' || is_array($inputQuery)) ? $query['name'] : $inputQuery);
         foreach ($query as $key => $val) {
             $retNode->setAttribute('query-' . $key, $val);
@@ -172,7 +176,7 @@ class Oracle implements Serializable {
      * @throws DOMException
      */
     public function createSetElement(DOMDocument $dataDoc, string $setName, array $stockList = []): DOMElement {
-        $retNode = $dataDoc->createElement('set');
+        $retNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:set');
         $retNode->setAttribute('name', $setName);
         
         $idTable = $this->getIdTable();
@@ -189,7 +193,8 @@ class Oracle implements Serializable {
      */
     public function createCategoriesElement(?DOMDocument $dataDoc = null): DOMElement {
         $dataDoc ??= $this->doc ?? new DOMDocument();
-        $categoryNode = $dataDoc->createElement('categories');
+        $categoryNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:categories');
+        $categoryNode->setAttribute('version', self::XML_VERSION);
         $categoryNode->appendChild(OracleInfo::getTypeFragment($dataDoc));
         $categoryNode->appendChild(OracleInfo::getRarityFragment($dataDoc));
         $categoryNode->appendChild(OracleInfo::getColorFragment($dataDoc));
@@ -251,7 +256,8 @@ class Oracle implements Serializable {
      * @throws Exception
      */
     public function createChecklistElement(DOMDocument $dataDoc, array $stockList): DOMElement {
-        $checklistNode = $dataDoc->createElement('checklist');
+        $checklistNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:checklist');
+        $checklistNode->setAttribute('version', self::XML_VERSION);
         $setNameList = OracleInfo::getVintageLegalList();
         foreach ($setNameList as $setName) {
             $checklistNode->appendChild($this->createSetElement($dataDoc, $setName, $stockList));
@@ -264,9 +270,10 @@ class Oracle implements Serializable {
      * @throws DOMException
      */
     public function createPricelistElement(DOMDocument $dataDoc, array $stockList): DOMElement {
-        $retNode = $dataDoc->createElement('pricelist');
+        $retNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:pricelist');
+        $retNode->setAttribute('version', self::XML_VERSION);
         
-        $setNode = $dataDoc->createElement('set');
+        $setNode = $dataDoc->createElementNS(self::XML_NAMESPACE, 'smo:set');
         $setNode->setAttribute('name', 'Magiccardmarket');
         $setNode->setAttribute('href', 'https://www.magiccardmarket.eu/');
         

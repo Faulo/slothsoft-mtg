@@ -14,6 +14,8 @@ use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\DBMS\Authority;
 use Slothsoft\Core\DBMS\Client;
 use Slothsoft\Core\ServerEnvironment;
+use Slothsoft\Farah\FarahUrl\FarahUrl;
+use Slothsoft\Farah\Module\Module;
 use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\Oracle\GathererCatalog;
@@ -26,6 +28,7 @@ use Slothsoft\MTG\Oracle\Work\PreparePrices;
 use Slothsoft\MTG\Oracle\Work\PrepareXml;
 use Slothsoft\MTG\Oracle\Work\Start;
 use Slothsoft\MTG\OracleInfo;
+use XSLTProcessor;
 
 final class WorkBuilderTest extends TestCase {
     private const SET_LIST = GathererCatalog::URL . '/sets';
@@ -144,9 +147,9 @@ final class WorkBuilderTest extends TestCase {
             }
             $this->assertLogOrder($log, 'Prepared to update 2 cards', 'Updated   2/  2 cards! Last card: Fixture Lotus', 'PreparePrices: TODO',
                 'PrepareXml: Preparing XML for 2 cards!', 'FetchXml: Wrote XML for 2 cards!', 'End: Finished!');
-            $document = new DOMDocument();
+            $document = Module::resolveToDOMWriter(FarahUrl::createFromReference('farah://slothsoft@mtg/static/oracle'))->toDocument();
             $search = $oracle->createSearchElement($document, ['name' => 'adept', 'expansion_abbr' => 'fix']);
-            $result = $search->getElementsByTagName('card')->item(0);
+            $result = $search->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'card')->item(0);
             self::assertInstanceOf(DOMElement::class, $result);
             self::assertSame('Fixture Adept', $result->getAttribute('name'));
             self::assertSame('Creature', $result->getAttribute('type'));
@@ -156,8 +159,24 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('/slothsoft@mtg/image-card?name=Fixture%20Adept&set=fix', $result->getAttribute('href-image'));
             self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=common', $result->getAttribute('href-rarity'));
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-adept', $result->getAttribute('href-oracle'));
-            self::assertSame('Blue', $result->getElementsByTagName('color')->item(0)?->textContent);
-            self::assertSame('Modern', $result->getElementsByTagName('legality')->item(0)?->textContent);
+            self::assertSame('Blue', $result->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'color')->item(0)?->textContent);
+            self::assertSame('Modern', $result->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'legality')->item(0)?->textContent);
+            $root = $document->documentElement;
+            self::assertNotNull($root);
+            $root->appendChild($search);
+            self::assertTrue($document->schemaValidate('farah://slothsoft@mtg/schema/oracle/1.0'));
+            $renderInput = new DOMDocument();
+            $renderInput->appendChild($renderInput->createElement('data'))->appendChild($renderInput->importNode($root, true));
+            $stylesheet = Module::resolveToDOMWriter(FarahUrl::createFromReference('farah://slothsoft@mtg/xsl/_search'))->toDocument();
+            $processor = new XSLTProcessor();
+            $processor->registerPHPFunctions('strtolower');
+            self::assertTrue($processor->importStylesheet($stylesheet));
+            $html = $processor->transformToXML($renderInput);
+            self::assertIsString($html);
+            self::assertStringContainsString('data-category="Creature"', $html);
+            self::assertStringContainsString('data-category="Export"', $html);
+            self::assertStringContainsString('data-card-name="Fixture Adept"', $html);
+            self::assertStringContainsString('data-src="/slothsoft@mtg/image-card?name=Fixture%20Adept&amp;set=fix"', $html);
             $lotus = $oracle->createCardElement($document, 'Fixture Lotus');
             self::assertInstanceOf(DOMElement::class, $lotus);
             self::assertSame('Create a token.', $lotus->getAttribute('description'));

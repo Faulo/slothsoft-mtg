@@ -3,21 +3,29 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle\Work;
 
-use Generator;
-use Slothsoft\Core\IO\Writable\ChunkWriterInterface;
+use Slothsoft\Core\DBMS\Authority;
+use Slothsoft\Core\DBMS\Client;
+use Slothsoft\Cron\Work\AbstractWorkThread;
 use Slothsoft\MTG\Oracle;
 
-abstract class AbstractOracleWork implements ChunkWriterInterface {
-    
-    public function __construct(protected readonly Oracle $oracle) {
+abstract class AbstractOracleWork extends AbstractWorkThread {
+
+    protected function getOracle(): Oracle {
+        $authority = $this->getOption('authority');
+        if ($authority instanceof Authority) {
+            Client::setDefaultAuthority($authority);
+        }
+        return new Oracle($this->getOption('database'));
     }
-    
+
     /**
-     * @return Generator<int, string>
+     * @param class-string<AbstractWorkThread> $className
+     * @param array<string, mixed> $options
      */
-    abstract public function toChunks(): Generator;
-    
-    protected function log(string $message, bool $important = false): string {
-        return ($important ? '* ' : '') . $message . PHP_EOL;
+    protected function thenDo(string $className, array $options = []): void {
+        parent::thenDo($className, [
+            'database' => $this->getOption('database'),
+            'authority' => $this->getOption('authority')
+        ] + $options);
     }
 }

@@ -348,7 +348,8 @@ class OracleIdTable extends OracleTable {
      */
     public function createRow(array $data): ?bool {
         try {
-            $ret = (bool) $this->dbmsTable->insert($data, $data);
+            $inserted = $this->dbmsTable->insert($data + ['price' => 0], $data);
+            $ret = $inserted === null ? null : (bool) $inserted;
         } catch (Exception) {
             $ret = null;
         }

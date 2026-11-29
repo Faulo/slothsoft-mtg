@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
+
+### Fixed
+
+- Import new Oracle cards with a default price of zero and keep existing prices when Gatherer supplies no price.
+
 ## [1.0.14] - 2026-11-28
 
 ### Changed

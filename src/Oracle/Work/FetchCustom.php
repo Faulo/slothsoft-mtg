@@ -3,15 +3,10 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle\Work;
 
-use Generator;
-
 class FetchCustom extends AbstractOracleWork {
     
-    /**
-     * @return Generator<int, string>
-     */
-    public function toChunks(): Generator {
-        yield $this->log('TODO');
+    protected function work(): void {
+        $this->log('TODO');
     }
 }
 

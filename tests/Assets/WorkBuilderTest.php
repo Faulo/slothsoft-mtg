@@ -17,12 +17,15 @@ use Slothsoft\Core\ServerEnvironment;
 use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\Oracle\GathererCatalog;
+use Slothsoft\MTG\Oracle\OracleImageCache;
 use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
 use Slothsoft\MTG\Oracle\Work\PrepareGatherer;
+use Slothsoft\MTG\Oracle\Work\PrepareImages;
 use Slothsoft\MTG\Oracle\Work\PreparePrices;
 use Slothsoft\MTG\Oracle\Work\PrepareXml;
 use Slothsoft\MTG\Oracle\Work\Start;
+use Slothsoft\MTG\OracleInfo;
 
 final class WorkBuilderTest extends TestCase {
     private const SET_LIST = GathererCatalog::URL . '/sets';
@@ -65,7 +68,7 @@ final class WorkBuilderTest extends TestCase {
         $this->assertLogOrder($log, 'Start: Initializing...', 'PrepareGatherer: Preparing 1 set downloads!', 'FetchGatherer: Fetching "Fixture Set"...',
             'FetchGatherer: Prepared to update 0 cards from "Fixture Set"!', 'UpdateIdTable: Updated   0/  0 cards!', 'PreparePrices: TODO');
         $this->assertLogOrder($log, 'PreparePrices: TODO', 'PrepareXml: Skipping card XML without a database connection.', 'End: Finished!');
-        $this->assertLogOrder($log, 'PreparePrices: TODO', 'PrepareImages: TODO', 'End: Finished!');
+        self::assertStringNotContainsString('PrepareImages:', $log);
     }
     
     /**
@@ -150,7 +153,8 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('Creature — Wizard', $result->getAttribute('type-line'));
             self::assertSame('{2}{U}', $result->getAttribute('cost'));
             self::assertSame($description, $result->getAttribute('description'));
-            self::assertSame(self::CARD_IMAGE, $result->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-card?name=Fixture%20Adept&set=fix', $result->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=common', $result->getAttribute('href-rarity'));
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-adept', $result->getAttribute('href-oracle'));
             self::assertSame('Blue', $result->getElementsByTagName('color')->item(0)?->textContent);
             self::assertSame('Modern', $result->getElementsByTagName('legality')->item(0)?->textContent);
@@ -160,6 +164,17 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('1000000', $lotus->getAttribute('cmc'));
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-lotus-playtest', $lotus->getAttribute('href-oracle'));
             self::assertLessThan(0, $oracle->getIdTable()->getCardByName('Fixture Lotus')['oracle_id'] ?? 0);
+            
+            ServerEnvironment::setDataDirectory(temp_dir(self::class));
+            $imageDirectory = OracleInfo::getSetImageDirectory('fix');
+            self::assertTrue(mkdir($imageDirectory, 0777, true));
+            foreach ([OracleImageCache::cardFileName('Fixture Adept'), OracleImageCache::cardFileName('Fixture Lotus'), 'fix-c.png'] as $file) {
+                self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $imageDirectory . '/' . $file));
+            }
+            $warmup = (new OracleWorkManager(2, $database))->thenDo(PrepareImages::class, ['set' => null])->thenWait()->thenDo(End::class);
+            $this->assertLogOrder(implode('', iterator_to_array($warmup->toChunks(), false)), 'Preparing images for 1 sets.', 'fix: 3/3 images available.', 'End: Finished!');
+            self::assertSame('Fixture Lotus', $oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'fix')['name'] ?? null);
+            self::assertNull($oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'absent'));
             
             self::assertTrue($oracle->getIdTable()->updateRowByName(['price' => 2.5], 'Fixture Adept'));
             $card['oracleText'] = 'Draw two cards.';

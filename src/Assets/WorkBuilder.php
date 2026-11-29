@@ -13,7 +13,6 @@ use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
 use Slothsoft\MTG\Oracle\Work\PrepareCustom;
 use Slothsoft\MTG\Oracle\Work\PrepareGatherer;
-use Slothsoft\MTG\Oracle\Work\PrepareImages;
 use Slothsoft\MTG\Oracle\Work\PreparePrices;
 use Slothsoft\MTG\Oracle\Work\PrepareXml;
 use Slothsoft\MTG\Oracle\Work\Start;
@@ -35,7 +34,6 @@ class WorkBuilder implements ExecutableBuilderStrategyInterface {
             ->thenDo(PreparePrices::class)
             ->thenWait()
             ->thenDo(PrepareXml::class, $options)
-            ->thenDo(PrepareImages::class)
             ->thenWait()
             ->thenDo(End::class);
         $resultBuilder = new ChunkWriterResultBuilder($writer, 'work.txt', isBufferable: false);

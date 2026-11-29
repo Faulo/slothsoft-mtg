@@ -47,7 +47,11 @@ self.addEventListener(
 			eve.ports[i].addEventListener(
 				"message",
 				(eve) => {
-					let url = eve.data;
+					const address = new URL(eve.data, self.location.origin);
+					if (address.origin !== self.location.origin || address.pathname.startsWith("//")) {
+						return;
+					}
+					const url = address.pathname + address.search;
 					let port = eve.target;
 					if (self.imageCacheResults[url]) {
 						self.sendMessage(port, MESSAGE_IMAGE_FOUND, self.imageCacheResults[url]);

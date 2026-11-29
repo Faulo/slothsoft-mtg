@@ -4,6 +4,7 @@ declare(strict_types = 1);
 namespace Slothsoft\MTG;
 
 use DOMDocument;
+use DOMElement;
 use DOMException;
 use DOMXPath;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,41 @@ final class OracleSearchContractTest extends TestCase {
             $this->assertSame($value, $result->getAttribute('query-' . $key));
         }
         $this->assertSame('Forest', (new DOMXPath($doc))->evaluate('string(/search/card/@name)'));
+    }
+    
+    /** @dataProvider legacyImageUrlProvider */
+    public function testCardReadersRestoreLocalImageUrls(string $image, string $rarity, string $expectedImage, string $expectedRarity): void {
+        $doc = new DOMDocument();
+        $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
+        $xml->expects($this->exactly(2))->method('getXMLListByNameList')->with(['Rock & Roll'])->willReturn([
+            sprintf('<card name="Rock &amp; Roll" rarity="Uncommon" href-image="%s" href-rarity="%s"/>',
+                htmlspecialchars($image, ENT_QUOTES | ENT_XML1), htmlspecialchars($rarity, ENT_QUOTES | ENT_XML1))
+        ]);
+        $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getXMLTable'])->getMock();
+        $oracle->method('getXMLTable')->willReturn($xml);
+        
+        $fragment = $oracle->createCardFragment($doc, ['Rock & Roll']);
+        foreach ([$fragment?->firstChild, $oracle->createCardElement($doc, 'Rock & Roll')] as $card) {
+            self::assertInstanceOf(DOMElement::class, $card);
+            self::assertSame($expectedImage, $card->getAttribute('href-image'));
+            self::assertSame($expectedRarity, $card->getAttribute('href-rarity'));
+        }
+    }
+    
+    /** @return iterable<string, array{string, string, string, string}> */
+    public function legacyImageUrlProvider(): iterable {
+        yield 'Gatherer URLs' => [
+            'https://gatherer-static.wizards.com/Cards/medium/fixture.webp',
+            'https://gatherer-static.wizards.com/set_symbols/FIX/small-uncommon-FIX.png',
+            '/slothsoft@mtg/image-card?name=Rock%20%26%20Roll&set=fix',
+            '/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=uncommon'
+        ];
+        yield 'old MTG routes' => [
+            '/getData.php/mtg/image-card?name=Rock%20%26%20Roll',
+            '/getData.php/mtg/image-rarity?expansion_abbr=fix&rarity=Uncommon',
+            '/slothsoft@mtg/image-card?name=Rock%20%26%20Roll',
+            '/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=Uncommon'
+        ];
     }
     
     /**

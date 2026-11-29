@@ -1,16 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased] (2.0.0)
+
+### Added
+
+- Add `farah://slothsoft@mtg/data/work-images` for optional image cache warmup with a set filter and streamed progress.
 
 ### Changed
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
+- Require the PHP MySQLi extension, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
+- Provision the local `mtg` database when DDEV starts.
 
 ### Fixed
 
 - Restore the `/data/work` import from the current Gatherer catalog and rebuild the local card XML used by Oracle search.
-- Flush `/data/work` log lines as the import runs.
+- Flush `/data/work` log lines as the import runs and let browsers display streamed logs as they arrive in DDEV.
 - Link imported cards directly to their Gatherer printings using the current card URLs.
+- Restore ImageCache loading through the MTG host. Fetch missing Gatherer images on demand and cache each card PNG by set and name.
 - Import new Oracle cards with a default price of zero and keep existing prices when Gatherer supplies no price.
 
 ## [1.0.14] - 2026-11-28

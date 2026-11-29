@@ -306,9 +306,20 @@ class OracleIdTable extends OracleTable {
      * @return array<string, mixed>|null
      */
     public function getCardByName(string $name): ?array {
-        $ret = $this->dbmsTable->select(true, [
-            'name' => $name
-        ], 'ORDER BY oracle_id DESC');
+        return $this->findCardByName(['name' => $name]);
+    }
+    
+    /** @return array<string, mixed>|null */
+    public function getCardByNameInSet(string $name, string $set): ?array {
+        return $this->findCardByName(['name' => $name, 'expansion_abbr' => $set]);
+    }
+    
+    /**
+     * @param array<string, string> $query
+     * @return array<string, mixed>|null
+     */
+    private function findCardByName(array $query): ?array {
+        $ret = $this->dbmsTable->select(true, $query, 'ORDER BY oracle_id DESC LIMIT 1');
         return $ret ? reset($ret) : null;
     }
     
@@ -359,6 +370,18 @@ class OracleIdTable extends OracleTable {
     
     private function syncedImageQuery(): string {
         return sprintf('image LIKE "%s%%"', $this->dbmsTable->escape(GathererCatalog::CARD_IMAGES));
+    }
+    
+    /** @return list<string> */
+    public function getGathererImageSets(): array {
+        $sets = $this->dbmsTable->select('DISTINCT expansion_abbr', $this->syncedImageQuery()) ?? throw new RuntimeException('Could not read image set codes.');
+        return array_values(array_filter($sets, is_string(...)));
+    }
+    
+    /** @return list<array<string, mixed>> */
+    public function getGathererCardsForImageWarmup(string $set): array {
+        $rows = $this->dbmsTable->select(true, ['expansion_abbr' => $set], 'AND ' . $this->syncedImageQuery() . ' ORDER BY oracle_id DESC');
+        return array_values($rows ?? throw new RuntimeException('Could not read cards for the image warmup.'));
     }
     
     /**

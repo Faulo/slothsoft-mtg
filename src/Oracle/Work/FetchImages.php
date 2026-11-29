@@ -3,10 +3,37 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle\Work;
 
+use Slothsoft\MTG\Oracle\OracleImageCache;
+
 class FetchImages extends AbstractOracleWork {
     
     protected function work(): void {
-        $this->log('TODO');
+        $set = $this->getOption('set');
+        $this->log('Warming images for ' . $set . '.');
+        $cache = new OracleImageCache();
+        $cards = [];
+        $rarities = [];
+        $available = 0;
+        $lastProgress = time();
+        foreach ($this->getOracle()->getIdTable()->getGathererCardsForImageWarmup($set) as $card) {
+            $name = mb_strtolower($card['name'], 'UTF-8');
+            if (! isset($cards[$name])) {
+                $available += (int) ($cache->card($card) !== null);
+                $cards[$name] = true;
+            }
+            $rarity = $card['rarity'];
+            if (! isset($rarities[$rarity])) {
+                $available += (int) ($cache->rarity($set, $rarity) !== null);
+                $rarities[$rarity] = true;
+            }
+            $now = time();
+            if ($now - $lastProgress >= 5) {
+                $this->log(sprintf('%s: %d/%d images available so far.', $set, $available, count($cards) + count($rarities)));
+                $lastProgress = $now;
+            }
+        }
+        $total = count($cards) + count($rarities);
+        $this->log(sprintf('%s: %d/%d images available.', $set, $available, $total), $available < $total);
     }
 }
 

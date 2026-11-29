@@ -34,8 +34,6 @@ class OracleInfo {
     
     const URL_GALLERY_EXAMPLE = '/en/articles/archive/card-image-gallery/aether-revolt';
     
-    // const URL_IMAGE = '/getData.php/mtg/image?id=%s&set=%s&no=%s';
-    // const URL_RARITY = '/getData.php/mtg/image?set=%s&rarity=%s'; //'https://gatherer.wizards.com/Handlers/Image.ashx?type=symbol&set=%s&size=large&rarity=%s';
     const COLOR_W = 'White';
     
     const COLOR_U = 'Blue';
@@ -776,36 +774,33 @@ class OracleInfo {
      * @param array<string, mixed> $card
      */
     public static function getImageURL(array $card): string {
-        // return sprintf(self::URL_IMAGE, $card['oracle_id'], $card['expansion_abbr'], $card['expansion_number']);
-        /*
-         * return sprintf(
-         * '/getData.php/mtg/image-card?expansion_abbr=%s&expansion_index=%s',
-         * $card['expansion_abbr'], $card['expansion_index']
-         * );
-         * //
-         */
-        return sprintf('/getData.php/mtg/image-card?name=%s', rawurlencode($card['name']));
+        return sprintf('/slothsoft@mtg/image-card?name=%s', rawurlencode($card['name']));
     }
     
     /**
      * @param array<string, mixed> $card
      */
     public static function getImagePath(array $card): string {
-        return sprintf('%s/images/set-%s/%s', ServerEnvironment::getDataDirectory(), strtolower($card['expansion_abbr']), self::getCardImageName($card));
+        return self::getSetImageDirectory($card['expansion_abbr']) . '/' . self::getCardImageName($card);
+    }
+    
+    public static function getSetImageDirectory(string $set): string {
+        return ServerEnvironment::getDataDirectory() . '/images/set-' . strtolower($set);
     }
     
     /**
      * @param array<string, mixed> $card
      */
     public static function getRarityURL(array $card): string {
-        return sprintf('/getData.php/mtg/image-rarity?expansion_abbr=%s&rarity=%s', strtolower($card['expansion_abbr']), strtolower($card['rarity']));
+        return sprintf('/slothsoft@mtg/image-rarity?expansion_abbr=%s&rarity=%s', rawurlencode(strtolower($card['expansion_abbr'])), rawurlencode(strtolower($card['rarity'])));
     }
     
     /**
      * @param array<string, mixed> $card
      */
     public static function getRarityPath(array $card): string {
-        return sprintf('%s/images/set-%s/%s-%s.png', ServerEnvironment::getDataDirectory(), strtolower($card['expansion_abbr']), strtolower($card['expansion_abbr']), substr(strtolower($card['rarity']), 0, 1));
+        $set = strtolower($card['expansion_abbr']);
+        return self::getSetImageDirectory($set) . '/' . $set . '-' . substr(strtolower($card['rarity']), 0, 1) . '.png';
     }
     
     /**

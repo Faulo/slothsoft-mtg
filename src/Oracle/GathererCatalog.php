@@ -16,6 +16,8 @@ final class GathererCatalog {
     
     public const CARD_IMAGES = 'https://gatherer-static.wizards.com/Cards/';
     
+    public const SET_SYMBOLS = 'https://gatherer-static.wizards.com/set_symbols/';
+    
     private RemoteDocumentLoader $loader;
     
     public function __construct() {

@@ -50,6 +50,11 @@
         }
     },
     "homepage": "https://faulo.github.io/slothsoft-mtg/",
+    "extra": {
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        }
+    },
     "config": {
         "platform": {
             "php": "8.2"

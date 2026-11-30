@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased] (2.0.0)
+## [Unreleased]
+
+## [2.0.0] - 2026-11-30
 
 ### Added
 
@@ -179,7 +181,8 @@
 - First tagged release of the Magic: The Gathering module for Farah, with card search and Oracle imports, deck and collection tools, event history, and card images.
 - Package the module as `slothsoft/mtg` for PHP 7.2 with its Farah asset manifest and PHPUnit tests.
 
-[Unreleased]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.14...HEAD
+[Unreleased]: https://github.com/Faulo/slothsoft-mtg/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.14...2.0.0
 [1.0.14]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.13...1.0.14
 [1.0.13]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.12...1.0.13
 [1.0.12]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.11...1.0.12

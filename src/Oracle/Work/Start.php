@@ -5,6 +5,7 @@ namespace Slothsoft\MTG\Oracle\Work;
 
 use Slothsoft\Core\DBMS\Authority;
 
+/** @internal */
 class Start extends AbstractOracleWork {
     
     protected function work(): void {

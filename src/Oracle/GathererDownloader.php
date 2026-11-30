@@ -9,6 +9,7 @@ use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\MTG\OracleInfo;
 use Slothsoft\MTG\RemoteDocumentLoader;
 
+/** @internal */
 class GathererDownloader {
     
     private static function getSetCardsUrl(string $setName, int $setPage): string {

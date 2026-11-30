@@ -6,6 +6,7 @@ namespace Slothsoft\MTG\Oracle\Work;
 use Slothsoft\MTG\Oracle\GathererCatalog;
 use Slothsoft\MTG\Oracle\OracleImageCache;
 
+/** @internal */
 class FetchImages extends AbstractOracleWork {
     
     protected function work(): void {

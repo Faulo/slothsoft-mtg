@@ -8,6 +8,7 @@ use RuntimeException;
 use Slothsoft\Core\DBMS\Manager;
 use Slothsoft\MTG\Oracle\GathererCatalog;
 
+/** @internal */
 class OracleIdTable extends OracleTable {
     
     protected function install(): void {

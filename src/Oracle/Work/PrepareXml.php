@@ -5,6 +5,7 @@ namespace Slothsoft\MTG\Oracle\Work;
 
 use Slothsoft\Core\DBMS\Authority;
 
+/** @internal */
 class PrepareXml extends AbstractOracleWork {
     
     protected function work(): void {

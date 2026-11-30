@@ -10,6 +10,7 @@ use Masterminds\HTML5;
 use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\DOMHelper;
 
+/** @internal */
 final class RemoteDocumentLoader {
     
     private Client $client;

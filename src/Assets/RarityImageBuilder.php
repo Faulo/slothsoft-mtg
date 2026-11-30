@@ -16,6 +16,7 @@ use Slothsoft\MTG\Oracle\OracleImageCache;
 use Slothsoft\MTG\OracleInfo;
 use SplFileInfo;
 
+/** @internal */
 class RarityImageBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {

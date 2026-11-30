@@ -14,6 +14,7 @@ use Slothsoft\Core\DOMHelper;
 use Slothsoft\Core\ServerEnvironment;
 use XSLTProcessor;
 
+/** @internal */
 class OracleInfo {
     
     const EXTENSION_CARDIMAGE = 'png';

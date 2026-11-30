@@ -8,6 +8,10 @@ Magic: the Gathering Module
 
 A Farah module that contains the content of mtg.slothsoft.net.
 
+## Public API
+
+The public API is the Farah assets declared in `assets/manifest.xml`, including their published paths, parameters, streams, and XML schemas. Composer registers `slothsoft@mtg` automatically. PHP applications can use Farah to resolve the same assets.
+
 ## Sync Oracle locally
 
 Run `ddev start` and `ddev composer install --no-interaction --no-progress`. DDEV creates the local `mtg` database on startup. Resolve `farah://slothsoft@mtg/cron/cards` and consume its `work.txt` stream to import the English printings listed in [Wizards' Gatherer catalog](https://gatherer.wizards.com/sets) and build the XML used by search.

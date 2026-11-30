@@ -14,6 +14,7 @@ use Serializable;
 use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\Core\DOMHelper;
 
+/** @internal */
 class Oracle implements Serializable {
     public const XML_NAMESPACE = 'http://schema.slothsoft.net/mtg/oracle';
     

@@ -6,6 +6,7 @@ namespace Slothsoft\MTG;
 use DOMDocument;
 use DOMException;
 
+/** @internal */
 class OracleXSLT {
     
     /**

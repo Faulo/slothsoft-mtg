@@ -7,6 +7,7 @@ use DOMException;
 use RuntimeException;
 use Slothsoft\MTG\Oracle\OracleCardXml;
 
+/** @internal */
 class FetchXml extends AbstractOracleWork {
     
     /** @throws DOMException */

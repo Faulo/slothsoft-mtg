@@ -5,6 +5,7 @@ namespace Slothsoft\MTG\Oracle;
 
 use Slothsoft\MTG\OracleInfo;
 
+/** @internal */
 class Card {
     
     /** @var array<string, mixed> */

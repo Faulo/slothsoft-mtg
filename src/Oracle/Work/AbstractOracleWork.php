@@ -8,6 +8,7 @@ use Slothsoft\Core\DBMS\Client;
 use Slothsoft\Cron\Work\AbstractWorkThread;
 use Slothsoft\MTG\Oracle;
 
+/** @internal */
 abstract class AbstractOracleWork extends AbstractWorkThread {
 
     protected function getOracle(): Oracle {

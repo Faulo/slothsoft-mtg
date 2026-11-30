@@ -9,6 +9,7 @@ use Slothsoft\Core\DBMS\Client;
 use Slothsoft\Cron\Work\AbstractWorkThread;
 use Slothsoft\Cron\Work\WorkManager;
 
+/** @internal */
 class OracleWorkManager extends WorkManager {
 
     private readonly ?Authority $authority;

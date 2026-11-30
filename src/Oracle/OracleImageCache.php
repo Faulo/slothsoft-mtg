@@ -9,6 +9,7 @@ use RuntimeException;
 use Slothsoft\Core\FileSystem;
 use Slothsoft\MTG\OracleInfo;
 
+/** @internal */
 final class OracleImageCache {
     public static function cardFileName(string $name): string {
         return FileSystem::filenameSanitize($name) . '.' . OracleInfo::EXTENSION_CARDIMAGE;

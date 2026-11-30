@@ -10,7 +10,11 @@ use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\MTG\OracleInfo;
 use Slothsoft\MTG\RemoteDocumentLoader;
 
-/** Reads the paged catalog published by the Gatherer website. */
+/**
+ * Reads the paged catalog published by the Gatherer website.
+ *
+ * @internal
+ */
 final class GathererCatalog {
     public const URL = 'https://gatherer.wizards.com';
     

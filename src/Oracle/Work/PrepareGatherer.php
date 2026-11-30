@@ -5,6 +5,7 @@ namespace Slothsoft\MTG\Oracle\Work;
 
 use Slothsoft\MTG\Oracle\GathererCatalog;
 
+/** @internal */
 class PrepareGatherer extends AbstractOracleWork {
     
     protected function work(): void {

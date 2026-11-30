@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle\Work;
 
+/** @internal */
 class UpdateIdTable extends AbstractOracleWork {
     
     protected function work(): void {

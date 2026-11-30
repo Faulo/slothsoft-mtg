@@ -17,6 +17,7 @@ use Slothsoft\MTG\Oracle\Work\PreparePrices;
 use Slothsoft\MTG\Oracle\Work\PrepareXml;
 use Slothsoft\MTG\Oracle\Work\Start;
 
+/** @internal */
 class WorkBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {

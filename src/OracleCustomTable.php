@@ -5,6 +5,7 @@ namespace Slothsoft\MTG;
 
 use Exception;
 
+/** @internal */
 class OracleCustomTable extends OracleTable {
     
     protected function install(): void {

@@ -9,7 +9,11 @@ use RuntimeException;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\OracleInfo;
 
-/** Builds the card nodes consumed by the existing Oracle search templates. */
+/**
+ * Builds the card nodes consumed by the existing Oracle search templates.
+ *
+ * @internal
+ */
 final class OracleCardXml {
     /**
      * @param array<string, mixed> $card

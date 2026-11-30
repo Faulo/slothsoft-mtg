@@ -16,6 +16,7 @@ use Slothsoft\Farah\Module\Executable\ResultBuilderStrategy\ProxyResultBuilder;
 use Slothsoft\Farah\Module\Module;
 use Slothsoft\MTG\Oracle;
 
+/** @internal */
 class OracleBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {

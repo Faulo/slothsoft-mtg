@@ -11,6 +11,7 @@
 
 - Run Oracle work through Cron 2.0 with phase barriers and shared card batches.
 - Move the card sync from `/data/work` to `/cron/cards`.
+- Define the v2 public API through the published Farah assets and mark the PHP implementation classes as internal.
 - Rebuild the Oracle database and search XML for v2. Oracle XML and its search templates use the `http://schema.slothsoft.net/mtg/oracle` namespace.
 - Require the PHP MySQLi and Imagick extensions, Slothsoft Core `^1.16.3`, and Farah `^1.30.0`.
 - Provision the local `mtg` database when DDEV starts.

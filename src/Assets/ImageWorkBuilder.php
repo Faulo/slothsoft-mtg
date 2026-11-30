@@ -13,6 +13,7 @@ use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
 use Slothsoft\MTG\Oracle\Work\PrepareImages;
 
+/** @internal */
 final class ImageWorkBuilder implements ExecutableBuilderStrategyInterface {
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
         $set = $args->get('set');

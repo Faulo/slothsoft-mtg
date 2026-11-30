@@ -7,6 +7,7 @@ use Serializable;
 use Slothsoft\Core\DBMS\Manager;
 use Slothsoft\Core\DBMS\Table;
 
+/** @internal */
 abstract class OracleTable implements Serializable {
     
     protected string $dbName;

@@ -12,25 +12,25 @@ use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
 use Slothsoft\Farah\Module\Executable\ResultBuilderStrategy\FileInfoResultBuilder;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\Oracle\OracleImageCache;
-use Slothsoft\MTG\OracleInfo;
 use SplFileInfo;
 
 /** @internal */
 class CardImageBuilder implements ExecutableBuilderStrategyInterface {
     
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
+        $id = $args->get('oracle_id', '');
         $name = $args->get('name', '');
-        $set = $args->get('set', '');
-        if ($name !== '') {
+        $set = $args->get('expansion_abbr', '');
+        $card = null;
+        if ($id !== '' || $name !== '') {
             $table = (new Oracle('mtg'))->getIdTable();
-            $card = $set === '' ? $table->getCardByName($name) : $table->getCardByNameInSet($name, strtolower($set));
-            $path = $card === null ? null : (new OracleImageCache())->card($card);
-        } else {
-            $legacySet = $args->get('expansion_abbr', '');
-            $index = $args->get('expansion_index', '');
-            $path = $legacySet !== '' && preg_match('/^\d+$/D', $index)
-                ? OracleInfo::getImagePath(['expansion_abbr' => $legacySet, 'expansion_index' => $index]) : null;
+            if ($id !== '') {
+                $card = $table->getCardByOracleId($id);
+            } else {
+                $card = $set === '' ? $table->getCardByName($name) : $table->getCardByNameInSet($name, strtolower($set));
+            }
         }
+        $path = $card === null ? null : (new OracleImageCache())->card($card);
         if ($path === null || ! is_file($path)) {
             throw new HttpStatusException('Card image unavailable.', StatusCode::STATUS_NOT_FOUND);
         }

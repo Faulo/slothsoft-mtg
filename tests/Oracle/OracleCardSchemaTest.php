@@ -27,6 +27,7 @@ final class OracleCardSchemaTest extends TestCase {
         
         $card = $printing + [
                 'name' => 'Fixture Lotus',
+                'oracle_id' => 'fixture-lotus',
                 'description' => '',
                 'cost' => '{0}',
                 'cmc' => 0,

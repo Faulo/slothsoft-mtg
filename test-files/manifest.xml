@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<assets xmlns="http://schema.slothsoft.net/farah/module" version="1.1">
+    <resource-directory name="custom-sets" type="*/*" />
+</assets>

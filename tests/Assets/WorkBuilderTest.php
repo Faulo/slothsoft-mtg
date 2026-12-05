@@ -19,9 +19,9 @@ use Slothsoft\Farah\Module\Module;
 use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\Oracle;
 use Slothsoft\MTG\Oracle\GathererCatalog;
-use Slothsoft\MTG\Oracle\OracleImageCache;
 use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
+use Slothsoft\MTG\Oracle\Work\PrepareCustom;
 use Slothsoft\MTG\Oracle\Work\PrepareGatherer;
 use Slothsoft\MTG\Oracle\Work\PrepareImages;
 use Slothsoft\MTG\Oracle\Work\PreparePrices;
@@ -35,7 +35,56 @@ final class WorkBuilderTest extends TestCase {
     
     private const SET_PAGE = GathererCatalog::URL . '/sets/FIX';
     
+    private const CARD_ID = 'BABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABA';
+    
+    private const PLAYTEST_ID = 'CDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD';
+    
     private const CARD_IMAGE = GathererCatalog::CARD_IMAGES . 'medium/fixture.webp';
+    
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testCustomCronRequiresASourceAndExposesTheWorkStream(): void {
+        $strategy = new LookupAssetStrategy();
+        $request = new ServerRequest('GET', 'https://localhost/slothsoft@mtg/cron/custom');
+        self::assertSame(400, $strategy->process($request)->getStatusCode());
+        $response = $strategy->process($request->withQueryParams(['source' => 'farah://slothsoft@mtg-fixture/custom-sets']));
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));
+        $response->getBody()->close();
+    }
+    
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     * @throws Exception
+     * @dataProvider missingCustomInputProvider
+     */
+    public function testCustomImporterReportsTheMissingAsset(bool $includeFiles, string $missing): void {
+        $directory = temp_dir(self::class);
+        $fixture = __DIR__ . '/../../test-files';
+        self::assertTrue(copy($fixture . '/manifest.xml', $directory . '/manifest.xml'));
+        self::assertTrue(mkdir($directory . '/custom-sets'));
+        self::assertTrue(copy($fixture . '/custom-sets/fixture.html', $directory . '/custom-sets/fixture.html'));
+        if ($includeFiles) {
+            $files = $directory . '/custom-sets/fixture-files';
+            self::assertTrue(mkdir($files));
+            self::assertTrue(copy($fixture . '/custom-sets/fixture-files/set-symbol.png', $files . '/set-symbol.png'));
+        }
+        Module::registerWithXmlManifestAndDefaultAssets('slothsoft@mtg-missing-fixture', $directory);
+        $source = 'farah://slothsoft@mtg-missing-fixture/custom-sets';
+        $work = (new OracleWorkManager(1, 'mtg'))->thenDo(PrepareCustom::class, ['source' => $source]);
+        $log = implode('', iterator_to_array($work->toChunks(), false));
+        self::assertStringContainsString($source . '/' . $missing, $log);
+        self::assertStringNotContainsString('Imported ', $log);
+    }
+    
+    /** @return iterable<string, array{bool, string}> */
+    public function missingCustomInputProvider(): iterable {
+        yield 'missing asset directory' => [false, 'fixture-files'];
+        yield 'missing referenced card image' => [true, 'fixture-files/card.7.png'];
+    }
     
     /**
      * @runInSeparateProcess
@@ -67,7 +116,6 @@ final class WorkBuilderTest extends TestCase {
             $body->close();
         }
         
-        $this->assertLogOrder($log, 'Start: Initializing...', 'FetchCustom: TODO', 'PreparePrices: TODO');
         $this->assertLogOrder($log, 'Start: Initializing...', 'PrepareGatherer: Preparing 1 set downloads!', 'FetchGatherer: Fetching "Fixture Set"...',
             'FetchGatherer: Prepared to update 0 cards from "Fixture Set"!', 'UpdateIdTable: Updated   0/  0 cards!', 'PreparePrices: TODO');
         $this->assertLogOrder($log, 'PreparePrices: TODO', 'PrepareXml: Skipping card XML without a database connection.', 'End: Finished!');
@@ -89,8 +137,8 @@ final class WorkBuilderTest extends TestCase {
         $cache = $this->seedSet();
         $description = "Draw a card & discard a card.\nGain 1 life.";
         $card = [
-            'resourceId' => 'fixture',
-            'multiverseId' => 4294967297,
+            'id' => self::CARD_ID,
+            'setReleaseDate' => '2025-01-01T00:00:00Z',
             'oracleName' => 'Fixture Adept',
             'nameKebab' => 'fixture-adept',
             'oracleTypeLine' => 'Creature — Wizard',
@@ -107,7 +155,7 @@ final class WorkBuilderTest extends TestCase {
             'formatLegalities' => [['formatName' => 'Modern', 'legality' => 'Legal']]
         ];
         $playtest = array_replace($card, [
-            'resourceId' => 'playtest-fixture',
+            'id' => self::PLAYTEST_ID,
             'oracleName' => 'Fixture Lotus (playtest)',
             'nameKebab' => 'fixture-lotus-playtest',
             'instanceName' => 'Fixture Lotus (playtest)',
@@ -141,7 +189,7 @@ final class WorkBuilderTest extends TestCase {
             foreach ($manager->toChunks() as $chunk) {
                 $log .= $chunk;
                 if (str_contains($chunk, 'PreparePrices: TODO')) {
-                    self::assertSame('Fixture Adept', $oracle->getIdTable()->getNameByOracleId(4294967297), $log);
+                    self::assertSame('Fixture Adept', $oracle->getIdTable()->getNameByOracleId(self::CARD_ID), $log);
                     self::assertSame('0', (string) ($oracle->getIdTable()->getCardByName('Fixture Adept')['price'] ?? ''));
                 }
             }
@@ -156,7 +204,7 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('Creature — Wizard', $result->getAttribute('type-line'));
             self::assertSame('{2}{U}', $result->getAttribute('cost'));
             self::assertSame($description, $result->getAttribute('description'));
-            self::assertSame('/slothsoft@mtg/image-card?name=Fixture%20Adept&set=fix', $result->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-card?oracle_id=' . self::CARD_ID, $result->getAttribute('href-image'));
             self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=common', $result->getAttribute('href-rarity'));
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-adept', $result->getAttribute('href-oracle'));
             self::assertSame('Blue', $result->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'color')->item(0)?->textContent);
@@ -176,13 +224,13 @@ final class WorkBuilderTest extends TestCase {
             self::assertStringContainsString('data-category="Creature"', $html);
             self::assertStringContainsString('data-category="Export"', $html);
             self::assertStringContainsString('data-card-name="Fixture Adept"', $html);
-            self::assertStringContainsString('data-src="/slothsoft@mtg/image-card?name=Fixture%20Adept&amp;set=fix"', $html);
+            self::assertStringContainsString('data-src="/slothsoft@mtg/image-card?oracle_id=' . self::CARD_ID . '"', $html);
             $lotus = $oracle->createCardElement($document, 'Fixture Lotus');
             self::assertInstanceOf(DOMElement::class, $lotus);
             self::assertSame('Create a token.', $lotus->getAttribute('description'));
             self::assertSame('1000000', $lotus->getAttribute('cmc'));
             self::assertSame(GathererCatalog::URL . '/FIX/en-us/7/fixture-lotus-playtest', $lotus->getAttribute('href-oracle'));
-            self::assertLessThan(0, $oracle->getIdTable()->getCardByName('Fixture Lotus')['oracle_id'] ?? 0);
+            self::assertSame(self::PLAYTEST_ID, $oracle->getIdTable()->getCardByName('Fixture Lotus')['oracle_id'] ?? null);
             
             $table = $oracle->getIdTable();
             $imported = $table->getCardListByName('Fixture Adept')[0] ?? null;
@@ -192,25 +240,30 @@ final class WorkBuilderTest extends TestCase {
             $otherSet = 'local set.1';
             self::assertTrue($table->createRow([
                     'name' => 'Local Art',
-                    'oracle_id' => 123,
+                    'oracle_id' => 'local-art',
                     'oracle_url' => '',
                     'expansion_abbr' => $otherSet,
                     'image' => 'ftp://images.example.test/fixture.jpg'
                 ] + $imported));
             
             ServerEnvironment::setDataDirectory(temp_dir(self::class));
-            $imageDirectory = OracleInfo::getSetImageDirectory('fix');
+            $imageDirectory = dirname(OracleInfo::getImagePath($imported));
             self::assertTrue(mkdir($imageDirectory, 0777, true));
-            foreach ([OracleImageCache::cardFileName('Fixture Adept'), OracleImageCache::cardFileName('Fixture Lotus'), 'fix-c.png'] as $file) {
-                self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $imageDirectory . DIRECTORY_SEPARATOR . $file));
+            foreach ([self::CARD_ID, self::PLAYTEST_ID] as $id) {
+                $path = $imageDirectory . DIRECTORY_SEPARATOR . $id . '.png';
+                self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $path));
             }
-            $localImageDirectory = OracleInfo::getSetImageDirectory($otherSet);
-            self::assertTrue(mkdir($localImageDirectory, 0777, true));
-            self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $localImageDirectory . DIRECTORY_SEPARATOR . OracleImageCache::cardFileName('Local Art')));
+            $rarity = OracleInfo::getRarityPath(['expansion_abbr' => 'fix', 'rarity' => 'common']);
+            self::assertTrue(mkdir(dirname($rarity), 0777, true));
+            self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $rarity));
+            $localImage = OracleInfo::getImagePath(['expansion_abbr' => $otherSet, 'oracle_id' => 'local-art']);
+            self::assertTrue(mkdir(dirname($localImage), 0777, true));
+            self::assertTrue(copy(__DIR__ . '/../../assets/images/color.u.png', $localImage));
             $warmup = (new OracleWorkManager(2, $database))->thenDo(PrepareImages::class, ['set' => null])->thenWait()->thenDo(End::class);
             $warmupLog = implode('', iterator_to_array($warmup->toChunks(), false));
-            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'fix: 3/3 images available.', 'End: Finished!');
-            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'local set.1: 1/1 images available.', 'End: Finished!');
+            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'fix: Queuing 2 card images.', 'End: Finished!');
+            $this->assertLogOrder($warmupLog, 'Preparing images for 2 sets.', 'local set.1: Queuing 1 card images.', 'End: Finished!');
+            self::assertStringNotContainsString('unavailable', $warmupLog);
             self::assertSame('Fixture Lotus', $oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'fix')['name'] ?? null);
             self::assertNull($oracle->getIdTable()->getCardByNameInSet('Fixture Lotus', 'absent'));
             
@@ -219,7 +272,7 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame($oldImage, $table->getCardByName('Fixture Adept')['image'] ?? null);
             $card['oracleText'] = 'Draw two cards.';
             $this->storePage($cache, self::SET_PAGE . '?page=2', 'cards', 2, 2, [$card, $playtest]);
-            $retry = (new OracleWorkManager(2, $database))->thenDo(PrepareGatherer::class)->thenWait()->thenDo(PrepareXml::class);
+            $retry = (new OracleWorkManager(2, $database))->thenDo(PrepareGatherer::class)->thenWait()->thenDo(PrepareXml::class, ['set' => 'FIX']);
             $retryLog = implode('', iterator_to_array($retry->toChunks(), false));
             self::assertStringContainsString('FetchXml: Wrote XML for 2 cards!', $retryLog);
             $reimported = $table->getCardListByName('Fixture Adept') ?? [];
@@ -227,6 +280,38 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame(self::CARD_IMAGE, $reimported[0]['image']);
             self::assertSame('2.5', (string) ($oracle->getIdTable()->getCardByName('Fixture Adept')['price'] ?? ''));
             self::assertStringContainsString('Draw two cards.', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
+            
+            Module::registerWithXmlManifestAndDefaultAssets('slothsoft@mtg-fixture', __DIR__ . '/../../test-files');
+            $source = 'farah://slothsoft@mtg-fixture/custom-sets';
+            for ($run = 0; $run < 2; $run++) {
+                $custom = (new OracleWorkManager(2, $database))->thenDo(PrepareCustom::class, ['source' => $source])->thenWait()
+                    ->thenDo(PrepareXml::class, ['custom' => true]);
+                $customLog = implode('', iterator_to_array($custom->toChunks(), false));
+                $this->assertLogOrder($customLog, 'Preparing 1 custom sets', 'Imported 2 custom cards', 'FetchXml: Wrote XML for 1 cards!');
+            }
+            self::assertCount(3, $table->getCardListByName('Fixture Adept') ?? []);
+            self::assertSame('custom-fixture-012', $table->getCardByName('Fixture Adept')['oracle_id'] ?? null);
+            self::assertSame(self::CARD_ID, $table->getCardByNameInSet('Fixture Adept', 'fix')['oracle_id'] ?? null);
+            foreach ([7, 12] as $number) {
+                $id = sprintf('custom-fixture-%03d', $number);
+                $printing = $table->getCardByOracleId($id);
+                self::assertNotNull($printing);
+                self::assertSame('2024-01-01', $printing['set_release_date']);
+                self::assertSame(
+                    file_get_contents(__DIR__ . '/../../test-files/custom-sets/fixture-files/card.' . $number . '.png'),
+                    file_get_contents(OracleInfo::getImagePath($printing))
+                );
+            }
+            $search = $oracle->createSearchElement($document, ['name' => 'adept', 'expansion_abbr' => 'fix']);
+            $winner = $search->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'card')->item(0);
+            self::assertInstanceOf(DOMElement::class, $winner);
+            self::assertSame('/slothsoft@mtg/image-card?oracle_id=custom-fixture-012', $winner->getAttribute('href-image'));
+            self::assertSame('Vigilance', $winner->getAttribute('description'));
+            self::assertStringContainsString('oracle_id=custom-fixture-012', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
+            
+            $refreshLog = implode('', iterator_to_array($retry->toChunks(), false));
+            self::assertStringContainsString('FetchXml: Wrote XML for 2 cards!', $refreshLog);
+            self::assertStringContainsString('oracle_id=custom-fixture-012', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
         } finally {
             $connection->query('DROP DATABASE ' . $database);
             $connection->close();

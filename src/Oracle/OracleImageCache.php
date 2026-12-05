@@ -6,28 +6,27 @@ namespace Slothsoft\MTG\Oracle;
 use Imagick;
 use ImagickException;
 use RuntimeException;
-use Slothsoft\Core\FileSystem;
+use Slothsoft\Farah\FarahUrl\FarahUrl;
+use Slothsoft\Farah\Module\Module;
 use Slothsoft\MTG\OracleInfo;
 
 /** @internal */
 final class OracleImageCache {
-    public static function cardFileName(string $name): string {
-        return FileSystem::filenameSanitize($name) . '.' . OracleInfo::EXTENSION_CARDIMAGE;
-    }
-    
     /** @param array<string, mixed> $card */
-    public function card(array $card): ?string {
-        $path = OracleInfo::getSetImageDirectory($card['expansion_abbr']) . DIRECTORY_SEPARATOR . self::cardFileName($card['name']);
-        if (is_file($path)) {
+    public function card(array $card, bool $refresh = false): ?string {
+        $id = $card['oracle_id'] ?? '';
+        if (! is_string($id) || ! preg_match('/^[a-z0-9-]+$/iD', $id)) {
+            return null;
+        }
+        $path = OracleInfo::getImagePath($card);
+        if (! $refresh && is_file($path)) {
             return $path;
         }
         $image = $card['image'] ?? null;
         if (is_string($image) && $image !== '') {
-            return $this->lookup($path, $image);
+            return $this->lookup($path, $refresh, $image);
         }
-        // Legacy and custom rows retain their local numeric filename mapping.
-        $legacyPath = OracleInfo::getImagePath($card);
-        return is_file($legacyPath) ? $legacyPath : null;
+        return null;
     }
     
     /** @param array{key: string, url: string, fallbackUrl?: string}|null $source */
@@ -44,11 +43,15 @@ final class OracleImageCache {
         if ($fallbackUrl !== '') {
             $urls[] = $fallbackUrl;
         }
-        return $this->lookup(OracleInfo::getRarityCachePath($set, $source['key']), ...$urls);
+        return $this->lookup(OracleInfo::getRarityCachePath($set, $source['key']), false, ...$urls);
     }
     
-    private function lookup(string $path, string ...$urls): ?string {
-        if (is_file($path)) {
+    public function importRarity(string $set, string $rarity, string $source): ?string {
+        return $this->lookup(OracleInfo::getRarityCachePath($set, $rarity), true, $source);
+    }
+    
+    private function lookup(string $path, bool $refresh, string ...$urls): ?string {
+        if (! $refresh && is_file($path)) {
             return $path;
         }
         $directory = dirname($path);
@@ -67,7 +70,7 @@ final class OracleImageCache {
                 throw new RuntimeException('Could not lock the image cache.');
             }
             clearstatcache(true, $path);
-            if (is_file($path)) {
+            if (! $refresh && is_file($path)) {
                 return $path;
             }
             foreach ($urls as $url) {
@@ -86,6 +89,9 @@ final class OracleImageCache {
      * @throws \Exception
      */
     private function download(string $path, string $url): ?string {
+        if (str_starts_with($url, 'farah://')) {
+            $url = Module::resolveToAsset(FarahUrl::createFromReference($url))->getFileInfo()->getPathname();
+        }
         $data = @file_get_contents($url);
         if ($data === false || $data === '') {
             return null;
@@ -104,10 +110,13 @@ final class OracleImageCache {
             return null;
         }
         
-        $temporary = temp_file(__NAMESPACE__);
+        $temporary = tempnam(dirname($path), '.mtg-');
+        if ($temporary === false) {
+            throw new RuntimeException('Could not allocate a temporary image file.');
+        }
         
         try {
-            if (file_put_contents($temporary, $png) !== strlen($png) || ! rename($temporary, $path)) {
+            if (file_put_contents($temporary, $png) !== strlen($png) || ! chmod($temporary, 0666 & ~umask()) || ! rename($temporary, $path)) {
                 throw new RuntimeException('Could not publish a cached image.');
             }
         } finally {

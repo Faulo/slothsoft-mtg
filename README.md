@@ -28,11 +28,19 @@ ddev exec --raw -- php -r 'require "vendor/autoload.php"; $url = Slothsoft\Farah
 
 To refresh one set, append `?set=VMA` to the Farah URL or open the [VMA sync endpoint](https://slothsoft-mtg.ddev.site/cron/cards?set=VMA). After the XML phase finishes, try [searching the local database for lotus](https://slothsoft-mtg.ddev.site/html/search?search-query%5Bname%5D=lotus).
 
-Oracle XML uses the `http://schema.slothsoft.net/mtg/oracle` namespace with prefix `smo`. Farah serves version 1.0 of the schema at `farah://slothsoft@mtg/schema/oracle/1.0`. Rebuild stored card XML with the v2 import before serving search results. [Oracle schema source](assets/schema/oracle/1.0.xsd)
+Oracle XML uses the `http://schema.slothsoft.net/mtg/oracle` namespace with prefix `smo`. Farah serves version 1.0 of the schema at `farah://slothsoft@mtg/schema/oracle/1.0`. The string IDs require a full card sync and a fresh custom import when upgrading from v2. These populate new printing and XML tables alongside the old tables. [Oracle schema source](assets/schema/oracle/1.0.xsd)
+
+## Import custom sets
+
+Resolve `farah://slothsoft@mtg/cron/custom?source=custom-sets` and consume its `work.txt` stream. Register the source as a Farah resource directory. A relative source resolves from the site's module root, and an absolute Farah URL can name another module.
+
+Use the Magic Set Editor HTML export. Each `<set>.html` needs a matching `<set>-files/` directory with the exported card PNGs and set symbols. Collector numbers must be numeric and unique within each export. A custom printing's ID looks like `custom-finalfantasy-007`. Add a `<meta name="setReleaseDate" content="YYYY-MM-DD">` element when the set has a release date. Undated sets sort after dated sets within the same source. The fixture in `test-files/custom-sets/` shows the format.
 
 ## Card images
 
-ImageCache requests card and rarity PNGs from the MTG host. On a cache miss, the host reads the stored image URL through PHP's stream wrappers, including FTP, and uses Imagick to convert source images to PNG as needed. It saves them under `images/set-<code>/` in the data directory configured by `ServerEnvironment`. For example, the Vintage Masters Black Lotus image is stored as `set-vma/Black Lotus.png`. Gatherer supplies rarity symbols for its sets, with its plain set symbol as a fallback. The older numbered paths remain available to explicit set/index requests and legacy or custom card rows.
+Use `/image-card?oracle_id=…` for an exact printing, `/image-card?name=…` for the preferred printing by name, or `/image-card?name=…&expansion_abbr=…` to limit the lookup to one set. Search finds matching names and resolves each with the unrestricted name lookup. The order is custom first, then descending set release date, collector number, and database row ID. Templates use the exact printing URL from Oracle XML.
+
+On a cache miss the host reads the stored image source and converts it to PNG as needed. Card images live at `images/<expansion_abbr>/<oracle_id>.png` under the data directory configured by `ServerEnvironment`. Custom reimports refresh their PNGs. Gatherer supplies rarity symbols for its sets, with the plain set symbol as a fallback.
 
 For optional warmup, resolve `farah://slothsoft@mtg/cron/images?set=VMA` and consume the `work.txt` stream. Omit `set` to warm all sets with stored image URLs from the CLI. The normal Oracle sync leaves image download to on-demand requests and the separate warmup endpoint.
 

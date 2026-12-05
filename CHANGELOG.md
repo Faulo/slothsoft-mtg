@@ -5,6 +5,12 @@
 ### Added
 
 - Restore the custom token gallery at `/html/tokens` and expose its Oracle search at `/data/tokens`. Render the results with the reusable card gallery template at `/xsl/_card-gallery`.
+- Import Magic Set Editor HTML exports and their images through `/cron/custom?source=custom-sets`.
+
+### Changed
+
+- Use string Oracle IDs for exact card images and cache one PNG per printing. The name lookup and search prefer custom printings, then newer sets.
+- Replace `/image-card`'s set/index lookup with `oracle_id` and use `expansion_abbr` to limit name lookups to a set. Reimport Oracle and custom sets to populate the new tables.
 
 ### Removed
 

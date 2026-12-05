@@ -20,20 +20,28 @@ final class OracleSearchContractTest extends TestCase {
      */
     public function testServerSearchKeepsItsQueryAttributesAndCards(array|string $input, array $expected): void {
         $doc = new DOMDocument();
-        $ids = $this->getMockBuilder(OracleIdTable::class)->disableOriginalConstructor()->onlyMethods(['searchNameByCard'])->getMock();
+        $ids = $this->getMockBuilder(OracleIdTable::class)->disableOriginalConstructor()->onlyMethods(['searchNameByCard', 'getPreferredCardsByNames'])->getMock();
         $ids->expects($this->once())->method('searchNameByCard')->with($this->callback(function (array $query) use ($expected): bool {
             foreach ($expected as $key => $value) {
                 $this->assertSame($value, $query[$key]);
             }
             return true;
         }))->willReturn(['Forest']);
-        $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
-        //language=XML
-        $cardXml = '<smo:card xmlns:smo="' . Oracle::XML_NAMESPACE . '" name="Forest" rarity="Common"/>';
-        $xml->expects($this->once())->method('getXMLListByNameList')->with(['Forest'])->willReturn([$cardXml]);
-        $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getIdTable', 'getXMLTable'])->getMock();
+        $ids->expects($this->once())->method('getPreferredCardsByNames')->with(['Forest'])->willReturn([[
+            'name' => 'Forest',
+            'oracle_id' => 'forest',
+            'description' => '',
+            'type' => 'Basic Land',
+            'cost' => '',
+            'cmc' => 0,
+            'price' => 0,
+            'rarity' => 'Common',
+            'expansion_name' => 'Fixture Set',
+            'expansion_abbr' => 'fix',
+            'legality' => ''
+        ]]);
+        $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getIdTable'])->getMock();
         $oracle->method('getIdTable')->willReturn($ids);
-        $oracle->method('getXMLTable')->willReturn($xml);
         $result = $oracle->createSearchElement($doc, $input);
         $doc->appendChild($result);
         $this->assertSame('smo:search', $result->tagName);
@@ -52,6 +60,7 @@ final class OracleSearchContractTest extends TestCase {
         $doc = new DOMDocument();
         $cardXml = OracleCardXml::create([
             'name' => 'Rock & Roll',
+            'oracle_id' => 'rock-and-roll',
             'description' => '',
             'type' => 'Artifact',
             'cost' => '{2}',
@@ -72,7 +81,7 @@ final class OracleSearchContractTest extends TestCase {
         foreach ([$fragment?->firstChild, $oracle->createCardElement($doc, 'Rock & Roll')] as $card) {
             self::assertInstanceOf(DOMElement::class, $card);
             self::assertSame(Oracle::XML_NAMESPACE, $card->namespaceURI);
-            self::assertSame('/slothsoft@mtg/image-card?name=Rock%20%26%20Roll&set=fix', $card->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-card?oracle_id=rock-and-roll', $card->getAttribute('href-image'));
             self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=fix&rarity=uncommon', $card->getAttribute('href-rarity'));
             self::assertSame($oracleUrl !== null, $card->hasAttribute('href-oracle'));
             self::assertSame($oracleUrl ?? '', $card->getAttribute('href-oracle'));

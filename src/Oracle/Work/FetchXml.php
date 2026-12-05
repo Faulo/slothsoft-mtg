@@ -15,7 +15,7 @@ class FetchXml extends AbstractOracleWork {
         $oracle = $this->getOracle();
         $xmlTable = $oracle->getXMLTable();
         $count = 0;
-        foreach ($oracle->getIdTable()->getSyncedCardsByNames($this->getOption('names')) as $card) {
+        foreach ($oracle->getIdTable()->getPreferredCardsByNames($this->getOption('names')) as $card) {
             $name = $card['name'];
             if ($xmlTable->createCard($name, OracleCardXml::create($card)) === null) {
                 throw new RuntimeException('Could not save Oracle XML for ' . $name);

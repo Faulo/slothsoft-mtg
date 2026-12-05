@@ -11,10 +11,9 @@ class CardImageParameterFilter extends AbstractMapParameterFilter {
     
     protected function createValueSanitizers(): array {
         return [
+            'oracle_id' => new StringSanitizer(),
             'name' => new StringSanitizer(),
-            'set' => new StringSanitizer(),
-            'expansion_abbr' => new StringSanitizer(),
-            'expansion_index' => new StringSanitizer()
+            'expansion_abbr' => new StringSanitizer()
         ];
     }
 }

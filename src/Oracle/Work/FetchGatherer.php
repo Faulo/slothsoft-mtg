@@ -17,7 +17,7 @@ class FetchGatherer extends AbstractOracleWork {
         
         $cardList = [];
         foreach ($catalog->getCards($setCode) as $card) {
-            $cardList[(int) $card['resource_key']] ??= $card;
+            $cardList[(string) $card['oracle_id']] ??= $card;
         }
         uasort($cardList, static fn(array $a, array $b): int => strnatcmp((string) $a['expansion_number'], (string) $b['expansion_number']));
         

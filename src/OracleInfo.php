@@ -5,35 +5,20 @@ namespace Slothsoft\MTG;
 
 use DOMDocument;
 use DOMDocumentFragment;
-use DOMElement;
 use DOMException;
 use Exception;
 use RuntimeException;
 use Slothsoft\Core\Calendar\Seconds;
-use Slothsoft\Core\DOMHelper;
 use Slothsoft\Core\ServerEnvironment;
-use XSLTProcessor;
 
 /** @internal */
 class OracleInfo {
     
     const EXTENSION_CARDIMAGE = 'png';
     
-    const URL_ORACLE = 'https://gatherer.wizards.com/Pages/Card/Details.aspx?multiverseid=%s';
-    
-    const URL_ORACLE_IMAGE = 'https://gatherer.wizards.com/Handlers/Image.ashx?multiverseid=%s&type=card';
-    
-    const URL_TEMPLATE_ORACLE = 'farah://slothsoft@mtg/xsl/card-gatherer';
-    
     const URL_LEGALITY_MODERN = 'https://magic.wizards.com/en/gameinfo/gameplay/formats/modern';
     
     const URL_LEGALITY_VINTAGE = 'https://mtg.gamepedia.com/Set';
-    
-    const URL_GALLERY_HOST = 'https://magic.wizards.com';
-    
-    const URL_GALLERY_INDEX = '/en/search-magic-ajax?f1=section&f2=18156&sort=DESC&search=&l=en';
-    
-    const URL_GALLERY_EXAMPLE = '/en/articles/archive/card-image-gallery/aether-revolt';
     
     const COLOR_W = 'White';
     
@@ -119,11 +104,6 @@ class OracleInfo {
     /** @var list<array{name: string, date: string, type: string, href: string}>|null */
     private static ?array $_setList = null;
     
-    /** @var array<string, array<string, string>>|null */
-    private static ?array $_oracleImageGallery = null;
-    
-    private static ?XSLTProcessor $_oracleXSLT = null;
-    
     /** @var array<string, string> */
     private static array $_setTranslations = [
         // MKM
@@ -158,15 +138,6 @@ class OracleInfo {
         'Alpha (Limited Edition)' => 'Limited Edition Alpha',
         'Beta (Limited Edition)' => 'Limited Edition Beta'
     ];
-    
-    private static ?DOMHelper $_dom = null;
-    
-    private static function domHelper(): DOMHelper {
-        if (! self::$_dom) {
-            self::$_dom = new DOMHelper();
-        }
-        return self::$_dom;
-    }
     
     /**
      * @throws DOMException
@@ -626,130 +597,23 @@ class OracleInfo {
     /**
      * @param array<string, mixed> $card
      */
-    public static function getOracleURL(array $card): ?string {
-        return $card['oracle_id'] > 0 ? sprintf(self::URL_ORACLE, $card['oracle_id']) : null;
-    }
-    
-    /**
-     * @param array<string, mixed> $card
-     * @return array<string, string>|null
-     * @throws Exception
-     */
-    public static function getOracleCardData(array $card): ?array {
-        $xslt = self::_initOracleXSLT();
-        $ret = null;
-        if ($url = self::getOracleURL($card)) {
-            if ($dataDoc = (new RemoteDocumentLoader())->loadDocument($url, Seconds::MONTH)) {
-                $resDoc = $xslt->transformToDoc($dataDoc);
-                if ($resDoc !== false && ($cardNode = $resDoc->documentElement) !== null) {
-                    $ret = [];
-                    foreach ($cardNode->childNodes as $node) {
-                        if ($node instanceof DOMElement) {
-                            $ret[$node->tagName] = $node->textContent;
-                        }
-                    }
-                } else {
-                    trigger_error('Could not transform Oracle URL: ' . $url);
-                }
-            } else {
-                trigger_error('Could not load Oracle URL: ' . $url);
-            }
-        }
-        return $ret;
-    }
-    
-    /**
-     * @throws Exception
-     */
-    protected static function _initOracleXSLT(): XSLTProcessor {
-        if (self::$_oracleXSLT === null) {
-            $xslt = new XSLTProcessor();
-            $xslt->registerPHPFunctions();
-            if (! $xslt->importStylesheet(self::domHelper()->load(self::URL_TEMPLATE_ORACLE))) {
-                throw new Exception('Failed to load template: ' . self::URL_TEMPLATE_ORACLE);
-            }
-            self::$_oracleXSLT = $xslt;
-        }
-        return self::$_oracleXSLT;
-    }
-    
-    /**
-     * @param array<string, mixed> $card
-     * @throws Exception
-     */
-    public static function getOracleImageURL(array $card): ?string {
-        self::_initOracleImageGallery();
-        $ret = null;
-        if (isset($card['oracle_id']) and $card['oracle_id'] > 0) {
-            $ret = sprintf(self::URL_ORACLE_IMAGE, $card['oracle_id']);
-        }
-        if (isset($card['name'], $card['expansion_name'])) {
-            $cardName = $card['name'];
-            $setName = $card['expansion_name'];
-            if (isset(self::$_oracleImageGallery[$setName], self::$_oracleImageGallery[$setName][$cardName])) {
-                $ret = self::$_oracleImageGallery[$setName][$cardName];
-            }
-        }
-        return $ret;
-    }
-    
-    /**
-     * @throws Exception
-     */
-    protected static function _initOracleImageGallery(): void {
-        if (self::$_oracleImageGallery === null) {
-            self::$_oracleImageGallery = [];
-            $res = (new RemoteDocumentLoader())->loadJson(self::URL_GALLERY_HOST . self::URL_GALLERY_INDEX, Seconds::WEEK);
-            $snippets = $res['data'] ?? null;
-            if (is_array($snippets)) {
-                $dom = self::domHelper();
-                foreach ($snippets as $html) {
-                    if (is_string($html)) {
-                        $doc = new DOMDocument();
-                        $node = $dom->parse($html, $doc, true);
-                        $xpath = DOMHelper::loadXPath($doc);
-                        $setName = $xpath->evaluate('normalize-space(.//h3)', $node);
-                        $href = $xpath->evaluate('normalize-space(.//a/@href)', $node);
-                        if ($setName and $href) {
-                            $xpath = (new RemoteDocumentLoader())->loadXPath(self::URL_GALLERY_HOST . $href);
-                            if ($xpath) {
-                                self::$_oracleImageGallery[$setName] = [];
-                                $nodeList = $xpath->evaluate('//*[@alt][starts-with(substring-after(@src, "://"), "media.wizards.com/")]');
-                                foreach ($nodeList as $node) {
-                                    $cardName = $node->getAttribute('alt');
-                                    $cardImage = $node->getAttribute('src');
-                                    $cardName = str_replace(' /// ', ' // ', $cardName); // Amonkhet
-                                    if ($cardName and $cardImage) {
-                                        self::$_oracleImageGallery[$setName][$cardName] = $cardImage;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    /**
-     * @param array<string, mixed> $card
-     */
     public static function getCardImageName(array $card): string {
-        return sprintf('%s-%03d.%s', self::getImageSetComponent($card['expansion_abbr']), $card['expansion_index'], self::EXTENSION_CARDIMAGE);
+        return $card['oracle_id'] . '.' . self::EXTENSION_CARDIMAGE;
     }
     
     /**
      * @param array<string, mixed> $card
      */
     public static function getImageURL(array $card): string {
-        return sprintf('/slothsoft@mtg/image-card?name=%s', rawurlencode($card['name']));
+        return sprintf('/slothsoft@mtg/image-card?oracle_id=%s', rawurlencode($card['oracle_id']));
     }
     
     /**
      * @param array<string, mixed> $card
      */
     public static function getImagePath(array $card): string {
-        return self::getSetImageDirectory($card['expansion_abbr']) . DIRECTORY_SEPARATOR . self::getCardImageName($card);
+        return ServerEnvironment::getDataDirectory() . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR
+            . self::getImageSetComponent($card['expansion_abbr']) . DIRECTORY_SEPARATOR . self::getCardImageName($card);
     }
     
     public static function getSetImageDirectory(string $set): string {

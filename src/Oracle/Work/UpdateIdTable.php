@@ -18,17 +18,13 @@ class UpdateIdTable extends AbstractOracleWork {
                 $totalCount++;
                 $data['expansion_index'] = $index;
                 $idTable ??= $this->getOracle()->getIdTable();
-                $resourceKey = $data['resource_key'] ?? null;
-                unset($data['resource_key']);
-                $updated = is_int($resourceKey) ? $idTable->importGathererRow($data, $resourceKey) : $idTable->createRow($data);
+                $updated = $idTable->createRow($data);
                 if ($updated === null) {
                     $this->log(sprintf('ERROR in %s, row %d: %s!', $data['expansion_name'], $index + 1, $data['name']), true);
                     continue;
                 }
-                if ($updated) {
-                    $lastCard = sprintf(' Last card: %s', $data['name']);
-                    $successCount++;
-                }
+                $lastCard = sprintf(' Last card: %s', $data['name']);
+                $successCount++;
             }
         } finally {
             $this->deleteBatch($batch);

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 namespace Slothsoft\MTG\Oracle;
 
 use DOMDocument;
+use DOMElement;
 use DOMException;
 use RuntimeException;
 use Slothsoft\MTG\Oracle;
@@ -21,8 +22,20 @@ final class OracleCardXml {
      */
     public static function create(array $card): string {
         $document = new DOMDocument('1.0', 'UTF-8');
+        $node = $document->appendChild(self::createElement($document, $card));
+        $xml = $document->saveXML($node);
+        if ($xml === false) {
+            throw new RuntimeException('Could not serialize card XML for ' . $card['name']);
+        }
+        return $xml;
+    }
+    
+    /**
+     * @param array<string, mixed> $card
+     * @throws DOMException
+     */
+    public static function createElement(DOMDocument $document, array $card): DOMElement {
         $node = $document->createElementNS(Oracle::XML_NAMESPACE, 'smo:card');
-        $document->appendChild($node);
         $node->setAttribute('version', Oracle::XML_VERSION);
         foreach (['name', 'description', 'cost', 'cmc', 'price'] as $key) {
             $node->setAttribute($key, (string) $card[$key]);
@@ -34,7 +47,7 @@ final class OracleCardXml {
         if ($oracleUrl !== '') {
             $node->setAttribute('href-oracle', $oracleUrl);
         }
-        $node->setAttribute('href-image', OracleInfo::getImageURL($card) . '&set=' . rawurlencode($card['expansion_abbr']));
+        $node->setAttribute('href-image', OracleInfo::getImageURL($card));
         $node->setAttribute('href-rarity', OracleInfo::getRarityURL($card));
         $set = $document->createElementNS(Oracle::XML_NAMESPACE, 'smo:set');
         $set->appendChild($document->createTextNode($card['expansion_name']));
@@ -49,10 +62,6 @@ final class OracleCardXml {
             $legality->appendChild($document->createTextNode($format));
             $node->appendChild($legality);
         }
-        $xml = $document->saveXML($node);
-        if ($xml === false) {
-            throw new RuntimeException('Could not serialize card XML for ' . $card['name']);
-        }
-        return $xml;
+        return $node;
     }
 }

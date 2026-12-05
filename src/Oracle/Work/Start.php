@@ -12,7 +12,7 @@ class Start extends AbstractOracleWork {
         $this->log('Initializing...');
         if ($this->getOption('authority') instanceof Authority) {
             $oracle = $this->getOracle();
-            $oracle->getIdTable()->prepareGathererImport();
+            $oracle->getIdTable();
             $oracle->getXMLTable();
         }
     }

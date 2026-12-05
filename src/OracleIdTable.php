@@ -5,16 +5,19 @@ namespace Slothsoft\MTG;
 
 use Exception;
 use RuntimeException;
-use Slothsoft\Core\DBMS\Manager;
 use Slothsoft\MTG\Oracle\GathererCatalog;
 
 /** @internal */
 class OracleIdTable extends OracleTable {
     
+    private const PREFERRED_PRINTING = "expansion_abbr LIKE 'custom-%' DESC, set_release_date DESC,"
+    . " CAST(COALESCE(NULLIF(REGEXP_SUBSTR(expansion_number, '^[0-9]+'), ''), '0') AS UNSIGNED) DESC,"
+    . " expansion_number DESC, id DESC";
+    
     protected function install(): void {
         $sqlCols = [
             'id' => 'bigint UNSIGNED NOT NULL AUTO_INCREMENT',
-            'oracle_id' => 'bigint NOT NULL',
+            'oracle_id' => 'varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL',
             'oracle_url' => 'text NULL',
             'name' => 'varchar(150) NOT NULL',
             'type' => 'varchar(150) NOT NULL',
@@ -26,6 +29,7 @@ class OracleIdTable extends OracleTable {
             'expansion_abbr' => 'varchar(50) NOT NULL',
             'expansion_number' => 'varchar(50) NOT NULL',
             'expansion_index' => 'int UNSIGNED NOT NULL',
+            'set_release_date' => "varchar(10) NOT NULL DEFAULT ''",
             'description' => 'text NOT NULL',
             'flavor' => 'text NOT NULL',
             'legality' => 'text NOT NULL',
@@ -50,24 +54,6 @@ class OracleIdTable extends OracleTable {
             'expansion_index'
         ];
         $this->dbmsTable->createTable($sqlCols, $sqlKeys);
-    }
-    
-    public function prepareGathererImport(): void {
-        $columns = $this->dbmsTable->getColumns() ?? throw new RuntimeException('Could not inspect the Oracle index schema.');
-        $types = array_column($columns, 'Type', 'Field');
-        $changes = [];
-        if (preg_match('/^(tinyint|smallint)\b/i', $types['cmc'] ?? '')) {
-            $changes[] = 'MODIFY COLUMN `cmc` INT UNSIGNED NOT NULL';
-        }
-        if (! isset($types['oracle_url'])) {
-            $changes[] = 'ADD COLUMN `oracle_url` TEXT NULL';
-        }
-        if ($changes !== []) {
-            $table = sprintf('`%s`.`%s`', str_replace('`', '``', $this->dbName), str_replace('`', '``', $this->tableName));
-            if (! Manager::getClient()->execute('ALTER TABLE ' . $table . ' ' . implode(', ', $changes))) {
-                throw new RuntimeException('Could not update the Oracle index schema.');
-            }
-        }
     }
     
     /**
@@ -130,7 +116,8 @@ class OracleIdTable extends OracleTable {
                                         $s[] = sprintf('%s = "%s"', $key, $this->dbmsTable->escape($n));
                                         break;
                                     case 'expansion_abbr_prefix':
-                                        $key = 'expansion_abbr';
+                                        $s[] = sprintf('expansion_abbr LIKE "%s%%"', $this->dbmsTable->escape($n));
+                                        break;
                                     case 'rarity':
                                         $s[] = sprintf('%s LIKE "%s%s"', $key, $this->dbmsTable->escape($n), '%');
                                         break;
@@ -162,27 +149,8 @@ class OracleIdTable extends OracleTable {
         return $ret;
     }
     
-    public function getMissingOracleId(): int {
-        $ret = 1;
-        $idList = $this->dbmsTable->select('oracle_id', '', 'ORDER BY oracle_id ASC')
-            ?? throw new RuntimeException('Could not read Oracle IDs.');
-        array_unshift($idList, 0);
-        foreach ($idList as $i => $id) {
-            if ($i !== (int) $id) {
-                $ret = $i;
-                break;
-            }
-        }
-        return $ret;
-    }
-    
-    public function getLastOracleId(): int|string|false {
-        $idList = $this->dbmsTable->select('oracle_id', '1 ORDER BY oracle_id DESC LIMIT 1');
-        return current($idList ?? []);
-    }
-    
     /**
-     * @return array<int|string>|null
+     * @return array<string>|null
      */
     public function getOracleIdList(): ?array {
         return $this->dbmsTable->select('oracle_id');
@@ -227,16 +195,6 @@ class OracleIdTable extends OracleTable {
     
     /**
      * @param array<array-key, int|string> $idList
-     * @return array<array-key, int|string>
-     */
-    public function getMissingOracleIdList(array $idList): array {
-        $existingIds = $this->dbmsTable->select('oracle_id', ['oracle_id' => $idList])
-            ?? throw new RuntimeException('Could not read Oracle IDs.');
-        return array_diff($idList, $existingIds);
-    }
-    
-    /**
-     * @param array<array-key, int|string> $idList
      * @return array<string>|null
      */
     public function getNameListByOracleIdList(array $idList): ?array {
@@ -245,7 +203,7 @@ class OracleIdTable extends OracleTable {
         ]);
     }
     
-    public function getNameByOracleId(int|string $id): string|false {
+    public function getNameByOracleId(string $id): string|false {
         $nameList = $this->dbmsTable->select('name', [
             'oracle_id' => $id
         ]);
@@ -291,6 +249,11 @@ class OracleIdTable extends OracleTable {
     /**
      * @return array<string, mixed>|null
      */
+    public function getCardByOracleId(string $id): ?array {
+        return $this->dbmsTable->select(true, ['oracle_id' => $id])[0] ?? null;
+    }
+    
+    /** @return array<string, mixed>|null */
     public function getCardByName(string $name): ?array {
         return $this->findCardByName(['name' => $name]);
     }
@@ -305,7 +268,7 @@ class OracleIdTable extends OracleTable {
      * @return array<string, mixed>|null
      */
     private function findCardByName(array $query): ?array {
-        $ret = $this->dbmsTable->select(true, $query, 'ORDER BY oracle_id DESC LIMIT 1');
+        $ret = $this->dbmsTable->select(true, $query, 'ORDER BY ' . self::PREFERRED_PRINTING . ' LIMIT 1');
         return $ret ? reset($ret) : null;
     }
     
@@ -329,27 +292,29 @@ class OracleIdTable extends OracleTable {
     }
     
     /** @return list<string> */
-    public function getSyncedCardNames(?string $set): array {
-        $query = $this->syncedImageQuery();
+    public function getSyncedCardNames(?string $set, bool $custom = false): array {
+        $query = $custom ? "expansion_abbr LIKE 'custom-%'" : '';
         if ($set !== null) {
-            $query .= sprintf(' AND expansion_abbr = "%s"', $this->dbmsTable->escape(strtolower($set)));
+            $query = ['expansion_abbr' => strtolower($set)];
         }
         $names = $this->dbmsTable->select('DISTINCT name', $query) ?? throw new RuntimeException('Could not read imported card names.');
         return array_values(array_filter($names, is_string(...)));
     }
     
     /**
-     * @param list<string> $names
+     * @param array<array-key, string> $names
      * @return iterable<array<string, mixed>>
      */
-    public function getSyncedCardsByNames(array $names): iterable {
-        $rows = $this->dbmsTable->select(true, ['name' => $names], 'AND ' . $this->syncedImageQuery() . ' ORDER BY oracle_id DESC')
-            ?? throw new RuntimeException('Could not read imported cards.');
-        $seen = [];
-        foreach ($rows as $row) {
-            if (! isset($seen[$row['name']])) {
-                $seen[$row['name']] = true;
-                yield $row;
+    public function getPreferredCardsByNames(array $names): iterable {
+        foreach (array_chunk($names, 250) as $batch) {
+            $rank = 'ROW_NUMBER() OVER (PARTITION BY name ORDER BY ' . self::PREFERRED_PRINTING . ') AS printing_rank';
+            $rows = $this->dbmsTable->select(['*', $rank], ['name' => $batch], 'ORDER BY name')
+                ?? throw new RuntimeException('Could not read imported cards.');
+            foreach ($rows as $row) {
+                if ((int) $row['printing_rank'] === 1) {
+                    unset($row['printing_rank']);
+                    yield $row;
+                }
             }
         }
     }
@@ -360,14 +325,20 @@ class OracleIdTable extends OracleTable {
     
     /** @return list<string> */
     public function getImageSets(): array {
-        $sets = $this->dbmsTable->select('DISTINCT expansion_abbr', 'image <> \'\'') ?? throw new RuntimeException('Could not read image set codes.');
+        $sets = $this->dbmsTable->select('DISTINCT expansion_abbr') ?? throw new RuntimeException('Could not read image set codes.');
         return array_values(array_filter($sets, is_string(...)));
     }
     
-    /** @return list<array<string, mixed>> */
-    public function getCardsForImageWarmup(string $set): array {
-        $rows = $this->dbmsTable->select(true, ['expansion_abbr' => $set], 'AND image <> \'\' ORDER BY oracle_id DESC');
-        return array_values($rows ?? throw new RuntimeException('Could not read cards for the image warmup.'));
+    /** @return list<string> */
+    public function getOracleIdsForSet(string $set): array {
+        $ids = $this->dbmsTable->select('oracle_id', ['expansion_abbr' => $set])
+            ?? throw new RuntimeException('Could not read Oracle IDs for the image warmup.');
+        return array_values($ids);
+    }
+    
+    /** @return list<string> */
+    public function getRaritiesForSet(string $set): array {
+        return array_values($this->dbmsTable->select('DISTINCT rarity', ['expansion_abbr' => $set]) ?? []);
     }
     
     public function hasGathererImages(string $set): bool {
@@ -383,7 +354,7 @@ class OracleIdTable extends OracleTable {
         foreach ($nameList ?? [] as $name) {
             if ($resList = $this->dbmsTable->select(true, [
                 'name' => $name
-            ], 'ORDER BY oracle_id DESC')) {
+            ], 'ORDER BY ' . self::PREFERRED_PRINTING)) {
                 $card = reset($resList);
                 $card['expansion_list'] = [];
                 $card['legality_list'] = [];
@@ -420,43 +391,6 @@ class OracleIdTable extends OracleTable {
         return $ret;
     }
     
-    /** @param array<string, mixed> $data */
-    public function importGathererRow(array $data, int $resourceKey): ?bool {
-        if ($data['oracle_id'] === $resourceKey) {
-            return $this->createRow($data);
-        }
-        
-        $query = ['oracle_id' => $data['oracle_id']];
-        try {
-            $existing = $this->dbmsTable->select(['name', 'expansion_abbr', 'image'], $query)[0] ?? null;
-            if ($existing === null) {
-                try {
-                    // Claim an unused Multiverse ID without overwriting a concurrent insert.
-                    if ($this->dbmsTable->insert($data + ['price' => 0]) !== null) {
-                        return true;
-                    }
-                } catch (Exception) {
-                    // A competing worker may have claimed this ID.
-                }
-                $existing = $this->dbmsTable->select(['name', 'expansion_abbr', 'image'], $query)[0] ?? null;
-                if ($existing === null) {
-                    return null;
-                }
-            }
-            if ($existing['image'] !== '' && str_starts_with($existing['image'], GathererCatalog::CARD_IMAGES)) {
-                $samePrinting = GathererCatalog::cardImageKey($existing['image']) === GathererCatalog::cardImageKey($data['image']);
-            } else {
-                $samePrinting = $existing['name'] === $data['name'] && $existing['expansion_abbr'] === $data['expansion_abbr'];
-            }
-            if (! $samePrinting) {
-                $data['oracle_id'] = $resourceKey;
-            }
-            return $this->createRow($data);
-        } catch (Exception) {
-            return null;
-        }
-    }
-    
     /**
      * @param array<string, mixed> $data
      */
@@ -482,7 +416,7 @@ class OracleIdTable extends OracleTable {
         return $ret;
     }
     
-    public function createCard(int|string $oracleId, string $name, string $expansion): ?bool {
+    public function createCard(string $oracleId, string $name, string $expansion): ?bool {
         $data = [];
         $data['oracle_id'] = $oracleId;
         $data['name'] = $name;
@@ -491,7 +425,7 @@ class OracleIdTable extends OracleTable {
     }
     
     public function deleteCustomCards(): int|string|null {
-        $ids = $this->dbmsTable->select('id', 'oracle_id < 0');
+        $ids = $this->dbmsTable->select('id', 'expansion_abbr LIKE "custom-%"');
         return $ids === null ? null : $this->dbmsTable->delete($ids);
     }
 }

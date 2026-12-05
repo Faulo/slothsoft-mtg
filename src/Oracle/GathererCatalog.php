@@ -31,14 +31,6 @@ final class GathererCatalog {
         $this->loader = new RemoteDocumentLoader($client);
     }
     
-    public static function cardImageKey(string $image): string {
-        // Older imports stored PNG URLs for the same printing as the catalog's WebP URLs.
-        if (str_starts_with($image, self::CARD_IMAGES . 'medium/')) {
-            return preg_replace('/\.(?:png|webp)$/D', '', $image) ?? $image;
-        }
-        return $image;
-    }
-    
     /** @return array{key: string, url: string, fallbackUrl: string} */
     public static function rarityImageSource(string $set, string $rarity): array {
         $rarity = strtolower($rarity);
@@ -200,17 +192,15 @@ final class GathererCatalog {
         $set = self::text($item, 'setName');
         $code = self::text($item, 'setCode');
         $number = self::text($item, 'cardNumberVariant') ?: self::text($item, 'cardNumber');
-        $resourceId = self::text($item, 'resourceId');
-        if ($name === '' || $set === '' || $code === '' || $number === '' || $resourceId === '') {
+        $id = self::text($item, 'id');
+        if ($name === '' || $set === '' || $code === '' || $number === '' || ! preg_match('/^[a-f0-9]{64}$/iD', $id)) {
             throw new RuntimeException('Gatherer returned an incomplete printing in ' . $set . ' (' . $name . ').');
         }
         if (in_array(OracleInfo::getCardTypeName(['type' => $type]), ['Token', 'Emblem', 'Plane', 'Scheme', 'Vanguard', 'Phenomenon'], true)) {
             return null;
         }
         
-        $id = $item['multiverseId'] ?? 0;
-        // Resource IDs identify printings even when their numeric IDs are absent or shared.
-        $resourceKey = -(int) hexdec(substr(hash('sha256', $resourceId), 0, 15)) - 1;
+        $date = substr(self::text($item, 'setReleaseDate'), 0, 10);
         $cost = self::normalizeCost(self::text($item, 'oracleManaText'));
         $legalities = [];
         foreach (is_array($item['formatLegalities'] ?? null) ? $item['formatLegalities'] : [] as $format) {
@@ -219,15 +209,14 @@ final class GathererCatalog {
             }
         }
         $image = is_array($item['imageUrls'] ?? null) ? ($item['imageUrls']['medium'] ?? '') : '';
-        if ((! is_string($image) || $image === '') && preg_match('/^[a-f0-9]{64}$/iD', $resourceId)) {
-            $image = self::CARD_IMAGES . 'medium/' . $resourceId . '.png';
+        if (! is_string($image) || $image === '') {
+            $image = self::CARD_IMAGES . 'medium/' . $id . '.png';
         }
         $slug = self::text($item, 'nameKebab');
         $locale = is_array($item['language'] ?? null) ? self::text($item['language'], 'code') : '';
         $row = [
-            'oracle_id' => is_int($id) && $id > 0 ? $id : $resourceKey,
+            'oracle_id' => $id,
             'oracle_url' => $slug !== '' ? self::URL . '/' . implode('/', array_map(rawurlencode(...), [$code, $locale ?: 'en-us', $number, $slug])) : '',
-            'resource_key' => $resourceKey,
             'name' => $name,
             'type' => $type,
             'cost' => $cost,
@@ -236,15 +225,16 @@ final class GathererCatalog {
             'expansion_name' => $set,
             'expansion_abbr' => strtolower($code),
             'expansion_number' => $number,
+            'set_release_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : '',
             'description' => $description,
             'flavor' => self::text($item, 'flavorText'),
             'legality' => implode("\n", $legalities),
-            'image' => is_string($image) ? $image : ''
+            'image' => $image
         ];
         return $row + ['colors' => OracleInfo::getCardColors($row)];
     }
     
-    private static function normalizeCost(string $cost): string {
+    public static function normalizeCost(string $cost): string {
         if ($cost === '' || str_contains($cost, '{')) {
             return $cost;
         }

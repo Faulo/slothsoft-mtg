@@ -13,6 +13,7 @@ use LogicException;
 use Serializable;
 use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\Core\DOMHelper;
+use Slothsoft\MTG\Oracle\OracleCardXml;
 
 /** @internal */
 class Oracle implements Serializable {
@@ -24,9 +25,9 @@ class Oracle implements Serializable {
     
     private string $dbName;
     
-    private string $idTableName = 'oracle-ids';
+    private string $idTableName = 'oracle-printings';
     
-    private string $xmlTableName = 'oracle-xml';
+    private string $xmlTableName = 'oracle-card-xml';
     
     private string $customTableName = 'oracle-custom';
     
@@ -165,9 +166,10 @@ class Oracle implements Serializable {
             $retNode->setAttribute('query-' . $key, $val);
         }
         $retNode->setAttribute('stock', (string) $stock);
-        $cardList = $this->getIdTable()->searchNameByCard($query) ?? [];
-        if ($searchFragment = $this->createCardFragment($dataDoc, $cardList)) {
-            $retNode->appendChild($searchFragment);
+        $table = $this->getIdTable();
+        $names = $table->searchNameByCard($query) ?? [];
+        foreach ($table->getPreferredCardsByNames($names) as $card) {
+            $retNode->appendChild(OracleCardXml::createElement($dataDoc, $card));
         }
         return $retNode;
     }

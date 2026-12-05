@@ -12,8 +12,8 @@ class AssetsModuleTest extends AbstractModuleTest {
     /** @return array<array-key, array{FarahUrl}> */
     public function assetLocalUrlProvider(): array {
         $urls = parent::assetLocalUrlProvider();
-        // These routes require parameters and are exercised by OracleImageCacheTest.
-        unset($urls['farah://slothsoft@mtg/image-card'], $urls['farah://slothsoft@mtg/image-rarity']);
+        // These routes require parameters and have focused tests.
+        unset($urls['farah://slothsoft@mtg/image-card'], $urls['farah://slothsoft@mtg/image-rarity'], $urls['farah://slothsoft@mtg/cron/custom']);
         return $urls;
     }
     

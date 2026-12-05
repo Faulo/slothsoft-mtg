@@ -11,7 +11,6 @@ use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
 use Slothsoft\Farah\Module\Executable\ResultBuilderStrategy\ChunkWriterResultBuilder;
 use Slothsoft\MTG\Oracle\Work\End;
 use Slothsoft\MTG\Oracle\Work\OracleWorkManager;
-use Slothsoft\MTG\Oracle\Work\PrepareCustom;
 use Slothsoft\MTG\Oracle\Work\PrepareGatherer;
 use Slothsoft\MTG\Oracle\Work\PreparePrices;
 use Slothsoft\MTG\Oracle\Work\PrepareXml;
@@ -29,7 +28,6 @@ class WorkBuilder implements ExecutableBuilderStrategyInterface {
         $writer = (new OracleWorkManager(8, 'mtg'))
             ->thenDo(Start::class)
             ->thenWait()
-            ->thenDo(PrepareCustom::class)
             ->thenDo(PrepareGatherer::class, $options)
             ->thenWait()
             ->thenDo(PreparePrices::class)

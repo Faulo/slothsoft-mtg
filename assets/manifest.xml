@@ -30,6 +30,7 @@
 
     <fragment name="cron">
         <custom-asset name="cards" executable-builder="Slothsoft\MTG\Assets\WorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
+        <custom-asset name="custom" executable-builder="Slothsoft\MTG\Assets\CustomWorkBuilder" parameter-filter="Slothsoft\MTG\Assets\CustomWorkParameterFilter" />
         <custom-asset name="images" executable-builder="Slothsoft\MTG\Assets\ImageWorkBuilder" parameter-filter="Slothsoft\MTG\Assets\WorkParameterFilter" />
     </fragment>
 

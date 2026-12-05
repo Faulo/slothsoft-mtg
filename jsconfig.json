@@ -1,11 +1,14 @@
 {
   "compilerOptions": {
     "paths": {
+      "/slothsoft@cron/*": [
+        "./vendor/slothsoft/cron/assets/*"
+      ],
       "/slothsoft@farah/*": [
-        "vendor/slothsoft/farah/assets/*"
+        "./vendor/slothsoft/farah/assets/*"
       ],
       "/slothsoft@mtg/*": [
-        "assets/*"
+        "./assets/*"
       ]
     }
   }

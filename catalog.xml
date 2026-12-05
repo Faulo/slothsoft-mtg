@@ -1,17 +1,34 @@
 <?xml version="1.0"?>
 <catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
-    <uri name="farah://slothsoft@mtg/dictionary/en-us" uri="assets/dictionary/en-us.xml" />
-    <uri name="farah://slothsoft@mtg/loca/tokens/en-us" uri="assets/loca/tokens/en-us.xml" />
-    <uri name="farah://slothsoft@mtg/static/oracle" uri="assets/static/oracle.xml" />
-    <uri name="farah://slothsoft@mtg/xsl/_booster" uri="assets/xsl/_booster.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_card-gallery" uri="assets/xsl/_card-gallery.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_deck" uri="assets/xsl/_deck.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_decklist" uri="assets/xsl/_decklist.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_manager" uri="assets/xsl/_manager.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_player" uri="assets/xsl/_player.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/_search" uri="assets/xsl/_search.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/card-gatherer" uri="assets/xsl/card-gatherer.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/global" uri="assets/xsl/global.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/manager-deck" uri="assets/xsl/manager-deck.xsl" />
-    <uri name="farah://slothsoft@mtg/xsl/sites" uri="assets/xsl/sites.xsl" />
+  <uri name="farah://slothsoft@mtg/dictionary/en-us" uri="assets/dictionary/en-us.xml"/>
+  <uri name="farah://slothsoft@mtg/loca/tokens/en-us" uri="assets/loca/tokens/en-us.xml"/>
+  <uri name="farah://slothsoft@mtg/static/oracle" uri="assets/static/oracle.xml"/>
+  <uri name="farah://slothsoft@mtg/xsl/_booster" uri="assets/xsl/_booster.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_card-gallery" uri="assets/xsl/_card-gallery.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_deck" uri="assets/xsl/_deck.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_decklist" uri="assets/xsl/_decklist.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_manager" uri="assets/xsl/_manager.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_player" uri="assets/xsl/_player.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/_search" uri="assets/xsl/_search.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/card-gatherer" uri="assets/xsl/card-gatherer.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/global" uri="assets/xsl/global.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/manager-deck" uri="assets/xsl/manager-deck.xsl"/>
+  <uri name="farah://slothsoft@mtg/xsl/sites" uri="assets/xsl/sites.xsl"/>
+  <uri name="http://schema.slothsoft.net/cron/instructions" uri="vendor/slothsoft/cron/assets/schema/instructions/0.1.xsd"/>
+  <uri name="http://schema.slothsoft.net/farah/dictionary" uri="vendor/slothsoft/farah/assets/schema/dictionary/1.0.xsd"/>
+  <uri name="http://schema.slothsoft.net/farah/module" uri="vendor/slothsoft/farah/assets/schema/module/1.1.xsd"/>
+  <uri name="http://schema.slothsoft.net/farah/sitemap" uri="vendor/slothsoft/farah/assets/schema/sitemap/1.1.xsd"/>
+  <uri name="http://schema.slothsoft.net/mtg/oracle" uri="assets/schema/oracle/1.0.xsd"/>
+  <uri name="http://symfony.com/schema/dic/services" uri="vendor/symfony/dependency-injection/Loader/schema/dic/services/services-1.0.xsd"/>
+  <uri name="http://www.w3.org/XML/1998/namespace" uri="vendor/slothsoft/farah/assets/schema/xml/1.0.xsd"/>
+  <uri name="https://phar.io/xml/manifest/1.0" uri="vendor/phar-io/manifest/manifest.xsd"/>
+  <system systemId="farah://slothsoft@cron/schema/instructions/0.1" uri="vendor/slothsoft/cron/assets/schema/instructions/0.1.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/dictionary/0.1" uri="vendor/slothsoft/farah/assets/schema/dictionary/0.1.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/dictionary/1.0" uri="vendor/slothsoft/farah/assets/schema/dictionary/1.0.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/module/1.0" uri="vendor/slothsoft/farah/assets/schema/module/1.0.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/module/1.1" uri="vendor/slothsoft/farah/assets/schema/module/1.1.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/sitemap/1.0" uri="vendor/slothsoft/farah/assets/schema/sitemap/1.0.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/sitemap/1.1" uri="vendor/slothsoft/farah/assets/schema/sitemap/1.1.xsd"/>
+  <system systemId="farah://slothsoft@farah/schema/xml/1.0" uri="vendor/slothsoft/farah/assets/schema/xml/1.0.xsd"/>
+  <system systemId="farah://slothsoft@mtg/schema/oracle/1.0" uri="assets/schema/oracle/1.0.xsd"/>
 </catalog>

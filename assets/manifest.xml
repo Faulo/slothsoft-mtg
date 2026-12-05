@@ -12,14 +12,6 @@
     <resource-directory name="dictionary" type="application/xml" />
 
     <directory name="static">
-        <resource-directory name="players" path="players" type="application/json" />
-        <resource-directory name="misc" path="misc" type="*/*" />
-        <resource name="rules-comp" path="rules/MagicCompRules_20150717.txt" type="text/plain" />
-        <resource name="rules-mtr" path="rules/mtg_mtr_17jul15_en_0.pdf" type="application/pdf" />
-        <resource name="rules-ipg" path="rules/mtg_ipg_17jul15_en.pdf" type="application/pdf" />
-        <resource name="custom-border" path="custom-cards/border.png" type="image/png" />
-        <resource-directory name="custom-cards" path="custom-cards" type="image/png" />
-        <resource-directory name="custom-sets" path="custom-sets" type="text/html" />
         <resource name="oracle" path="oracle.xml" type="application/xml" />
     </directory>
 

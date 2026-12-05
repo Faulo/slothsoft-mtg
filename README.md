@@ -14,7 +14,7 @@ The public API is the Farah assets declared in `assets/manifest.xml`, including 
 
 Resolve `farah://slothsoft@mtg/html/tokens` for the custom token page or `farah://slothsoft@mtg/data/tokens` for its Oracle XML. The search uses `search-query[expansion_abbr_prefix]=custom-` and `search-query[type]=Token`.
 
-To render another card gallery, import `/api/default`, use the `/xsl/_card-gallery` template, and supply XML containing `smo:card` elements. The gallery renders them in source order. An optional Farah dictionary document named `loca` supplies `CardGalleryTitle` and `CardGalleryEmpty`.
+To render another card gallery, import `/api/default`, use the `/xsl/_card-gallery` template, and supply XML containing `smo:card` elements. The gallery renders them in source order. To localize the title and empty-state text, link a Farah dictionary and set `gallery-title` and `gallery-empty` to its entry IDs.
 
 ## Sync Oracle locally
 

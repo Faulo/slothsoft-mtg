@@ -10,7 +10,6 @@
     <resource-directory name="images" type="image/png" />
 
     <resource-directory name="dictionary" type="application/xml" />
-    <resource-directory name="loca" type="application/xml" />
 
     <directory name="static">
         <resource-directory name="players" path="players" type="application/json" />
@@ -54,7 +53,9 @@
         <fragment name="tokens">
             <import ref="/api/default" />
             <use-template ref="/xsl/_card-gallery" />
-            <use-document name="loca" ref="/loca/tokens/en-us" />
+            <link-dictionary ref="/dictionary" />
+            <param name="gallery-title" value="TokensPageTitle" />
+            <param name="gallery-empty" value="TokensPageEmpty" />
             <use-document ref="/data/tokens" />
         </fragment>
         <!--

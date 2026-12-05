@@ -7,20 +7,16 @@
 
     <xsl:template match="/">
         <xsl:variable name="cards" select=".//smo:card" />
-        <xsl:variable name="localized-title" select="id('CardGalleryTitle')[parent::sfd:dictionary/parent::sfm:document-info[@name = 'loca']]" />
-        <xsl:variable name="localized-empty" select="id('CardGalleryEmpty')[parent::sfd:dictionary/parent::sfm:document-info[@name = 'loca']]" />
         <xsl:variable name="title">
-            <xsl:choose>
-                <xsl:when test="$localized-title">
-                    <xsl:value-of select="$localized-title" />
-                </xsl:when>
-                <xsl:otherwise>Card Gallery</xsl:otherwise>
-            </xsl:choose>
+            <xsl:call-template name="gallery-label">
+                <xsl:with-param name="key" select="/*/sfm:param[@name = 'gallery-title']/@value" />
+                <xsl:with-param name="fallback" select="'Card Gallery'" />
+            </xsl:call-template>
         </xsl:variable>
         <html>
             <head>
                 <title>
-                    <xsl:value-of select="$title" />
+                    <xsl:copy-of select="$title" />
                 </title>
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
             </head>
@@ -28,7 +24,7 @@
                 <xsl:call-template name="sites.head" />
                 <main>
                     <h1>
-                        <xsl:value-of select="$title" />
+                        <xsl:copy-of select="$title" />
                     </h1>
                     <xsl:choose>
                         <xsl:when test="$cards">
@@ -46,17 +42,30 @@
                         </xsl:when>
                         <xsl:otherwise>
                             <p>
-                                <xsl:choose>
-                                    <xsl:when test="$localized-empty">
-                                        <xsl:value-of select="$localized-empty" />
-                                    </xsl:when>
-                                    <xsl:otherwise>No cards to display.</xsl:otherwise>
-                                </xsl:choose>
+                                <xsl:call-template name="gallery-label">
+                                    <xsl:with-param name="key" select="/*/sfm:param[@name = 'gallery-empty']/@value" />
+                                    <xsl:with-param name="fallback" select="'No cards to display.'" />
+                                </xsl:call-template>
                             </p>
                         </xsl:otherwise>
                     </xsl:choose>
                 </main>
             </body>
         </html>
+    </xsl:template>
+
+    <xsl:template name="gallery-label">
+        <xsl:param name="key" />
+        <xsl:param name="fallback" />
+        <xsl:choose>
+            <xsl:when test="string($key) != ''">
+                <sfd:lookup key="{$key}">
+                    <xsl:value-of select="$fallback" />
+                </sfd:lookup>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:value-of select="$fallback" />
+            </xsl:otherwise>
+        </xsl:choose>
     </xsl:template>
 </xsl:stylesheet>

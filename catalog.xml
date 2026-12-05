@@ -1,7 +1,6 @@
 <?xml version="1.0"?>
 <catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
   <uri name="farah://slothsoft@mtg/dictionary/en-us" uri="assets/dictionary/en-us.xml"/>
-  <uri name="farah://slothsoft@mtg/loca/tokens/en-us" uri="assets/loca/tokens/en-us.xml"/>
   <uri name="farah://slothsoft@mtg/static/oracle" uri="assets/static/oracle.xml"/>
   <uri name="farah://slothsoft@mtg/xsl/_booster" uri="assets/xsl/_booster.xsl"/>
   <uri name="farah://slothsoft@mtg/xsl/_card-gallery" uri="assets/xsl/_card-gallery.xsl"/>

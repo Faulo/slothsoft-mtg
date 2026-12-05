@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<sfd:dictionary xmlns:sfd="http://schema.slothsoft.net/farah/dictionary" version="1.0">
-    <sfd:text xml:id="CardGalleryTitle">Slothsoft's Magic: The Gathering Tokens</sfd:text>
-    <sfd:text xml:id="CardGalleryEmpty">No custom tokens are registered.</sfd:text>
-</sfd:dictionary>

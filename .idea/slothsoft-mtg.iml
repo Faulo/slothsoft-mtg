@@ -75,6 +75,8 @@
       <sourceFolder url="file://$MODULE_DIR$/.farah-vendor/symfony/var-dumper/" isTestSource="false" packagePrefix="Symfony\Component\VarDumper\" />
       <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" packagePrefix="Slothsoft\MTG\" />
       <sourceFolder url="file://$MODULE_DIR$/tests" isTestSource="true" packagePrefix="Slothsoft\MTG\" />
+      <sourceFolder url="file://$MODULE_DIR$/.farah-cron-local/src" isTestSource="false" packagePrefix="Slothsoft\Cron\" />
+      <sourceFolder url="file://$MODULE_DIR$/.farah-cron-local/tests" isTestSource="true" packagePrefix="Slothsoft\Cron\" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/composer" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/dbrekelmans/bdi" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/instantiator" />

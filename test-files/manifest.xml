@@ -1,4 +1,13 @@
 <?xml version="1.0"?>
 <assets xmlns="http://schema.slothsoft.net/farah/module" version="1.1">
     <resource-directory name="custom-sets" type="*/*" />
+    <directory name="missing-directory" path="custom-sets">
+        <resource name="fixture.html" path="fixture.html" type="text/html" />
+    </directory>
+    <directory name="missing-image" path="custom-sets">
+        <resource name="fixture.html" path="fixture.html" type="text/html" />
+        <directory name="fixture-files">
+            <resource name="set-symbol.png" path="set-symbol.png" type="image/png" />
+        </directory>
+    </directory>
 </assets>

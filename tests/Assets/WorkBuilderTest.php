@@ -49,7 +49,7 @@ final class WorkBuilderTest extends TestCase {
         $strategy = new LookupAssetStrategy();
         $request = new ServerRequest('GET', 'https://localhost/slothsoft@mtg/cron/custom');
         self::assertSame(400, $strategy->process($request)->getStatusCode());
-        $response = $strategy->process($request->withQueryParams(['source' => 'farah://slothsoft@mtg-fixture/custom-sets']));
+        $response = $strategy->process($request->withQueryParams(['source' => 'farah://slothsoft@mtg-test-files/custom-sets']));
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));
         $response->getBody()->close();
@@ -61,29 +61,18 @@ final class WorkBuilderTest extends TestCase {
      * @throws Exception
      * @dataProvider missingCustomInputProvider
      */
-    public function testCustomImporterReportsTheMissingAsset(bool $includeFiles, string $missing): void {
-        $directory = temp_dir(self::class);
-        $fixture = __DIR__ . '/../../test-files';
-        self::assertTrue(copy($fixture . '/manifest.xml', $directory . '/manifest.xml'));
-        self::assertTrue(mkdir($directory . '/custom-sets'));
-        self::assertTrue(copy($fixture . '/custom-sets/fixture.html', $directory . '/custom-sets/fixture.html'));
-        if ($includeFiles) {
-            $files = $directory . '/custom-sets/fixture-files';
-            self::assertTrue(mkdir($files));
-            self::assertTrue(copy($fixture . '/custom-sets/fixture-files/set-symbol.png', $files . '/set-symbol.png'));
-        }
-        Module::registerWithXmlManifestAndDefaultAssets('slothsoft@mtg-missing-fixture', $directory);
-        $source = 'farah://slothsoft@mtg-missing-fixture/custom-sets';
+    public function testCustomImporterReportsTheMissingAsset(string $fixture, string $missing): void {
+        $source = 'farah://slothsoft@mtg-test-files/' . $fixture;
         $work = (new OracleWorkManager(1, 'mtg'))->thenDo(PrepareCustom::class, ['source' => $source]);
         $log = implode('', iterator_to_array($work->toChunks(), false));
         self::assertStringContainsString($source . '/' . $missing, $log);
         self::assertStringNotContainsString('Imported ', $log);
     }
     
-    /** @return iterable<string, array{bool, string}> */
+    /** @return iterable<string, array{string, string}> */
     public function missingCustomInputProvider(): iterable {
-        yield 'missing asset directory' => [false, 'fixture-files'];
-        yield 'missing referenced card image' => [true, 'fixture-files/card.7.png'];
+        yield 'missing asset directory' => ['missing-directory', 'fixture-files'];
+        yield 'missing referenced card image' => ['missing-image', 'fixture-files/card.7.png'];
     }
     
     /**
@@ -96,7 +85,7 @@ final class WorkBuilderTest extends TestCase {
             putenv($name);
         }
         $this->seedSet();
-        $request = new ServerRequest('GET', 'https://localhost/cron/cards', ['Accept-Encoding' => 'gzip']);
+        $request = new ServerRequest('GET', 'https://localhost/slothsoft@mtg/cron/cards', ['Accept-Encoding' => 'gzip']);
         $response = (new LookupAssetStrategy())->process($request);
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('filename="work.txt"', $response->getHeaderLine('Content-Disposition'));
@@ -281,8 +270,7 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('2.5', (string) ($oracle->getIdTable()->getCardByName('Fixture Adept')['price'] ?? ''));
             self::assertStringContainsString('Draw two cards.', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
             
-            Module::registerWithXmlManifestAndDefaultAssets('slothsoft@mtg-fixture', __DIR__ . '/../../test-files');
-            $source = 'farah://slothsoft@mtg-fixture/custom-sets';
+            $source = 'farah://slothsoft@mtg-test-files/custom-sets';
             for ($run = 0; $run < 2; $run++) {
                 $custom = (new OracleWorkManager(2, $database))->thenDo(PrepareCustom::class, ['source' => $source])->thenWait()
                     ->thenDo(PrepareXml::class, ['custom' => true]);

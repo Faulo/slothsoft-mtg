@@ -82,6 +82,9 @@ final class OracleImageCache {
         return null;
     }
     
+    /**
+     * @throws \Exception
+     */
     private function download(string $path, string $url): ?string {
         $data = @file_get_contents($url);
         if ($data === false || $data === '') {
@@ -100,12 +103,11 @@ final class OracleImageCache {
         } catch (ImagickException) {
             return null;
         }
-        $temporary = tempnam(dirname($path), 'mtg-');
-        if ($temporary === false) {
-            throw new RuntimeException('Could not create a temporary image file.');
-        }
+        
+        $temporary = temp_file(__NAMESPACE__);
+        
         try {
-            if (file_put_contents($temporary, $png) !== strlen($png) || ! chmod($temporary, 0644) || ! rename($temporary, $path)) {
+            if (file_put_contents($temporary, $png) !== strlen($png) || ! rename($temporary, $path)) {
                 throw new RuntimeException('Could not publish a cached image.');
             }
         } finally {

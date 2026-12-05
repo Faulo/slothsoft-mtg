@@ -10,6 +10,7 @@
     <resource-directory name="images" type="image/png" />
 
     <resource-directory name="dictionary" type="application/xml" />
+    <resource-directory name="loca" type="application/xml" />
 
     <directory name="static">
         <resource-directory name="players" path="players" type="application/json" />
@@ -33,6 +34,7 @@
         <fragment name="sets" />
 
         <custom-asset name="oracle" executable-builder="Slothsoft\MTG\Assets\OracleBuilder" parameter-filter="Slothsoft\MTG\Assets\OracleParameterFilter" />
+        <use-document name="tokens" ref="/data/oracle?search-query[type]=Token&amp;search-query[expansion_abbr_prefix]=custom-" />
     </fragment>
 
     <fragment name="cron">
@@ -48,6 +50,12 @@
             <import ref="/api/default" />
             <use-template ref="/xsl/_search" />
             <use-document ref="/data/oracle" />
+        </fragment>
+        <fragment name="tokens">
+            <import ref="/api/default" />
+            <use-template ref="/xsl/_card-gallery" />
+            <use-document name="loca" ref="/loca/tokens/en-us" />
+            <use-document ref="/data/tokens" />
         </fragment>
         <!--
         <fragment name="player">
@@ -76,11 +84,6 @@
             <import ref="/api/default" />
             <use-template ref="/xsl/_manager" />
             <import ref="/api/Manager" />
-        </fragment>
-        <fragment name="tokens">
-            <import ref="/api/default" />
-            <use-template ref="/xsl/_tokens" />
-            <use-document ref="/static/custom-sets" name="custom-sets" />
         </fragment>
         <fragment name="booster">
             <import ref="/api/default" />

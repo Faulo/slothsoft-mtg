@@ -129,6 +129,8 @@ class OracleIdTable extends OracleTable {
                                     case 'expansion_abbr':
                                         $s[] = sprintf('%s = "%s"', $key, $this->dbmsTable->escape($n));
                                         break;
+                                    case 'expansion_abbr_prefix':
+                                        $key = 'expansion_abbr';
                                     case 'rarity':
                                         $s[] = sprintf('%s LIKE "%s%s"', $key, $this->dbmsTable->escape($n), '%');
                                         break;

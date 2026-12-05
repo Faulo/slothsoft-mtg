@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Restore the custom token gallery at `/html/tokens` and expose its Oracle search at `/data/tokens`. Render the results with the reusable card gallery template at `/xsl/_card-gallery`.
+
 ### Removed
 
 - Move historical news and event assets and personal records to the site archive. Remove their package asset paths.

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Move historical news and event assets and personal records to the site archive. Remove their package asset paths.
+- Retire legacy billing, DCI, marketplace, price, print, review, and Wizards login assets.
+
 ## [2.0.0] - 2026-11-30
 
 ### Added

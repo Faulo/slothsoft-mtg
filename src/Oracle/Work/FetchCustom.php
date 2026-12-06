@@ -68,7 +68,8 @@ class FetchCustom extends AbstractOracleWork {
             }
             $rarity = strtolower(self::field($xpath, $node, 'rarity', '/img/@title')) ?: 'common';
             $symbol = self::field($xpath, $node, 'rarity', '/img/@src');
-            $symbols[$rarity] = $sources[basename(rawurldecode($symbol))] ?? $plainSymbol;
+            $rarityKey = GathererCatalog::rarityImageSource($set, $rarity)['key'];
+            $symbols[$rarityKey] = $sources[basename(rawurldecode($symbol))] ?? $plainSymbol;
             $cost = GathererCatalog::normalizeCost(self::field($xpath, $node, 'casting-cost'));
             preg_match_all('/\{([^}]+)}/', $cost, $mana);
             $cmc = 0;

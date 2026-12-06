@@ -294,6 +294,11 @@ final class WorkBuilderTest extends TestCase {
             $winner = $search->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'card')->item(0);
             self::assertInstanceOf(DOMElement::class, $winner);
             self::assertSame('/slothsoft@mtg/image-card?oracle_id=custom-fixture-012', $winner->getAttribute('href-image'));
+            self::assertSame('/slothsoft@mtg/image-rarity?expansion_abbr=custom-fixture&rarity=mythic%20rare', $winner->getAttribute('href-rarity'));
+            self::assertSame(
+                file_get_contents(__DIR__ . '/../../test-files/custom-sets/fixture-files/set-symbol.png'),
+                file_get_contents('farah://slothsoft@mtg/image-rarity?expansion_abbr=custom-fixture&rarity=mythic%20rare')
+            );
             self::assertSame('Vigilance', $winner->getAttribute('description'));
             self::assertStringContainsString('oracle_id=custom-fixture-012', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
             

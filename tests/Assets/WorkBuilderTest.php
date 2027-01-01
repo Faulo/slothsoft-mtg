@@ -302,6 +302,20 @@ final class WorkBuilderTest extends TestCase {
             self::assertSame('Vigilance', $winner->getAttribute('description'));
             self::assertStringContainsString('oracle_id=custom-fixture-012', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');
             
+            $tokenQuery = ['type' => 'Token', 'expansion_abbr_prefix' => 'custom-'];
+            $byName = $oracle->createSearchElement($document, $tokenQuery);
+            self::assertCount(1, $byName->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'card'));
+            $byPrinting = $oracle->createSearchElement($document, $tokenQuery, allPrintings: true);
+            $imageUrls = [];
+            foreach ($byPrinting->getElementsByTagNameNS(Oracle::XML_NAMESPACE, 'card') as $printing) {
+                self::assertSame('Fixture Adept', $printing->getAttribute('name'));
+                $imageUrls[] = $printing->getAttribute('href-image');
+            }
+            self::assertSame([
+                '/slothsoft@mtg/image-card?oracle_id=custom-fixture-007',
+                '/slothsoft@mtg/image-card?oracle_id=custom-fixture-012'
+            ], $imageUrls);
+            
             $refreshLog = implode('', iterator_to_array($retry->toChunks(), false));
             self::assertStringContainsString('FetchXml: Wrote XML for 2 cards!', $refreshLog);
             self::assertStringContainsString('oracle_id=custom-fixture-012', $oracle->getXMLTable()->getXMLListByNameList(['Fixture Adept'])[0] ?? '');

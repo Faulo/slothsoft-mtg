@@ -49,7 +49,7 @@
             <link-dictionary ref="/dictionary" />
             <param name="gallery-title" value="TokensPageTitle" />
             <param name="gallery-empty" value="TokensPageEmpty" />
-            <use-document ref="/data/tokens" />
+            <use-document ref="/data/tokens?search-mode=printings" />
         </fragment>
         <!--
         <fragment name="player">

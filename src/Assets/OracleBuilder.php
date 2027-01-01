@@ -22,16 +22,17 @@ class OracleBuilder implements ExecutableBuilderStrategyInterface {
     public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
         $url = $context->createUrl()->withPath('/static/oracle');
         $query = $args->get('search-query', []);
+        $allPrintings = $args->get('search-mode', 'names') === 'printings';
         
         if (! is_array($query) || $query === []) {
             $proxy = Module::resolveToExecutable($url);
             $resultBuilder = new ProxyResultBuilder($proxy);
         } else {
-            $closure = function () use ($url, $query): DOMDocument {
+            $closure = function () use ($url, $query, $allPrintings): DOMDocument {
                 $targetDoc = DOMHelper::loadDocument((string) $url);
                 $root = $targetDoc->documentElement ?? throw new RuntimeException('The Oracle document has no root element.');
                 $oracle = new Oracle('mtg', $targetDoc);
-                $root->appendChild($oracle->createSearchElement($targetDoc, $query));
+                $root->appendChild($oracle->createSearchElement($targetDoc, $query, allPrintings: $allPrintings));
                 return $targetDoc;
             };
             $writer = new DOMWriterFromDocumentDelegate($closure);

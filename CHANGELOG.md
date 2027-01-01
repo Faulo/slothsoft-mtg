@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Show every matching custom token printing in the token gallery. Oracle XML searches can opt in with `search-mode=printings`.
 - Use string Oracle IDs for exact card images and cache one PNG per printing. The name lookup and search prefer custom printings, then newer sets.
 - Replace `/image-card`'s set/index lookup with `oracle_id` and use `expansion_abbr` to limit name lookups to a set. Reimport Oracle and custom sets to populate the new tables.
 

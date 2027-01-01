@@ -138,7 +138,7 @@ class Oracle implements Serializable {
      * @param array<string, string|array<array-key, string>>|string $inputQuery
      * @throws DOMException
      */
-    public function createSearchElement(DOMDocument $dataDoc, array|string $inputQuery, int|string $stock = 1): DOMElement {
+    public function createSearchElement(DOMDocument $dataDoc, array|string $inputQuery, int|string $stock = 1, bool $allPrintings = false): DOMElement {
         if (is_array($inputQuery)) {
             $query = $inputQuery;
         } else {
@@ -167,8 +167,10 @@ class Oracle implements Serializable {
         }
         $retNode->setAttribute('stock', (string) $stock);
         $table = $this->getIdTable();
-        $names = $table->searchNameByCard($query) ?? [];
-        foreach ($table->getPreferredCardsByNames($names) as $card) {
+        $cards = $allPrintings
+            ? $table->searchPrintingsByCard($query) ?? []
+            : $table->getPreferredCardsByNames($table->searchNameByCard($query) ?? []);
+        foreach ($cards as $card) {
             $retNode->appendChild(OracleCardXml::createElement($dataDoc, $card));
         }
         return $retNode;

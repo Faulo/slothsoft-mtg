@@ -80,7 +80,21 @@ class OracleIdTable extends OracleTable {
      * @return array<string>|null
      */
     public function searchNameByCard(array $query): ?array {
-        $ret = [];
+        $condition = $this->createCardSearchCondition($query);
+        return $condition === '' ? [] : $this->dbmsTable->select('DISTINCT name', $condition);
+    }
+    
+    /**
+     * @param array<string, string> $query
+     * @return array<array<string, mixed>>|null
+     */
+    public function searchPrintingsByCard(array $query): ?array {
+        $condition = $this->createCardSearchCondition($query);
+        return $condition === '' ? [] : $this->dbmsTable->select(true, $condition, 'ORDER BY name, expansion_abbr, expansion_index, oracle_id');
+    }
+    
+    /** @param array<string, string> $query */
+    private function createCardSearchCondition(array $query): string {
         $sqlList = [];
         foreach ($query as $key => $queryValue) {
             if (strlen($queryValue)) {
@@ -142,11 +156,7 @@ class OracleIdTable extends OracleTable {
                 }
             }
         }
-        if ($sqlList) {
-            $sql = implode(' AND ', $sqlList);
-            $ret = $this->dbmsTable->select('DISTINCT name', $sql);
-        }
-        return $ret;
+        return implode(' AND ', $sqlList);
     }
     
     /**

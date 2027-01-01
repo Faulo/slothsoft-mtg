@@ -12,7 +12,9 @@ A Farah module that contains the content of mtg.slothsoft.net.
 
 The public API is the Farah assets declared in `assets/manifest.xml`, including their published paths, parameters, streams, and XML schemas. Composer registers `slothsoft@mtg` automatically. PHP applications can use Farah to resolve the same assets.
 
-Resolve `farah://slothsoft@mtg/html/tokens` for the custom token page or `farah://slothsoft@mtg/data/tokens` for its Oracle XML. The search uses `search-query[expansion_abbr_prefix]=custom-` and `search-query[type]=Token`.
+Resolve `farah://slothsoft@mtg/html/tokens` for the gallery of custom token printings or `farah://slothsoft@mtg/data/tokens?search-mode=printings` for its Oracle XML. The search uses `search-query[expansion_abbr_prefix]=custom-` and `search-query[type]=Token`.
+
+The `/data/oracle` search defaults to `search-mode=names`, which returns one preferred printing per matching name. Use `search-mode=printings` to return each printing that matches the query. `/data/tokens` accepts the same option and keeps the name-based default.
 
 To render another card gallery, import `/api/default`, use the `/xsl/_card-gallery` template, and supply XML containing `smo:card` elements. The gallery renders them in source order. To localize the title and empty-state text, link a Farah dictionary and set `gallery-title` and `gallery-empty` to its entry IDs.
 

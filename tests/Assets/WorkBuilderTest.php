@@ -9,6 +9,9 @@ use Exception;
 use GuzzleHttp\Psr7\ServerRequest;
 use JsonException;
 use mysqli;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\DBMS\Authority;
@@ -41,10 +44,8 @@ final class WorkBuilderTest extends TestCase {
     
     private const CARD_IMAGE = GathererCatalog::CARD_IMAGES . 'medium/fixture.webp';
     
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testCustomCronRequiresASourceAndExposesTheWorkStream(): void {
         $strategy = new LookupAssetStrategy();
         $request = new ServerRequest('GET', 'https://localhost/slothsoft@mtg/cron/custom');
@@ -56,11 +57,11 @@ final class WorkBuilderTest extends TestCase {
     }
     
     /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
      * @throws Exception
-     * @dataProvider missingCustomInputProvider
      */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[DataProvider('missingCustomInputProvider')]
     public function testCustomImporterReportsTheMissingAsset(string $fixture, string $missing): void {
         $source = 'farah://slothsoft@mtg-test-files/' . $fixture;
         $work = (new OracleWorkManager(1, 'mtg'))->thenDo(PrepareCustom::class, ['source' => $source]);
@@ -70,16 +71,16 @@ final class WorkBuilderTest extends TestCase {
     }
     
     /** @return iterable<string, array{string, string}> */
-    public function missingCustomInputProvider(): iterable {
+    public static function missingCustomInputProvider(): iterable {
         yield 'missing asset directory' => ['missing-directory', 'fixture-files'];
         yield 'missing referenced card image' => ['missing-image', 'fixture-files/card.7.png'];
     }
     
     /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
      * @throws Exception
      */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testCardCronStreamsItsPhasesInOrder(): void {
         foreach ([Client::ENV_CONNECTION_SERVER, Client::ENV_CONNECTION_USER, Client::ENV_CONNECTION_PASSWORD, Client::ENV_CONNECTION_PASSWORD_FILE] as $name) {
             putenv($name);
@@ -112,10 +113,10 @@ final class WorkBuilderTest extends TestCase {
     }
     
     /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
      * @throws Exception
      */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testOracleCardBatchIsPersistedBeforeTheNextPhase(): void {
         $host = getenv('MTG_TEST_MYSQL_HOST');
         $user = getenv('MTG_TEST_MYSQL_USER');

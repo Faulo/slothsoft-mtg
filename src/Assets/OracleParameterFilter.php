@@ -16,5 +16,9 @@ class OracleParameterFilter extends AbstractMapParameterFilter {
             'search-mode' => new StringSanitizer('names')
         ];
     }
+    
+    public function bindArguments(array $sanitized): OracleArguments {
+        return new OracleArguments($sanitized['search-query'], $sanitized['search-mode']);
+    }
 }
 

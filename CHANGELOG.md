@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [3.0.0] - 2027-01-02
+
 ### Added
 
 - Restore the custom token gallery at `/html/tokens` and expose its Oracle search at `/data/tokens`. Render the results with the reusable card gallery template at `/xsl/_card-gallery`.
@@ -9,6 +11,9 @@
 
 ### Changed
 
+- Require Farah `^2.1`, Core `^1.18` and Cron `^2.1.1`. Bind typed arguments for Oracle, images and cron jobs.
+- Use Guzzle for remote documents and Gatherer imports to support PHP 8.6.
+- Resolve unfiltered `/data/oracle` requests through a manifest reference to `/static/oracle`. Search results retain their canonical query URL as the XML document URI.
 - Show every matching custom token printing in the token gallery. Oracle XML searches can opt in with `search-mode=printings`.
 - Use string Oracle IDs for exact card images and cache one PNG per printing. The name lookup and search prefer custom printings, then newer sets.
 - Replace `/image-card`'s set/index lookup with `oracle_id` and use `expansion_abbr` to limit name lookups to a set. Reimport Oracle and custom sets to populate the new tables.
@@ -197,7 +202,8 @@
 - First tagged release of the Magic: The Gathering module for Farah, with card search and Oracle imports, deck and collection tools, event history, and card images.
 - Package the module as `slothsoft/mtg` for PHP 7.2 with its Farah asset manifest and PHPUnit tests.
 
-[Unreleased]: https://github.com/Faulo/slothsoft-mtg/compare/2.0.0...HEAD
+[Unreleased]: https://github.com/Faulo/slothsoft-mtg/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/Faulo/slothsoft-mtg/compare/2.0.0...3.0.0
 [2.0.0]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.14...2.0.0
 [1.0.14]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.13...1.0.14
 [1.0.13]: https://github.com/Faulo/slothsoft-mtg/compare/1.0.12...1.0.13

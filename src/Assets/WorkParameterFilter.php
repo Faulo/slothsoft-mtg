@@ -14,4 +14,12 @@ final class WorkParameterFilter implements ParameterFilterStrategyInterface {
     public function getValueSanitizers(): iterable {
         return [];
     }
+    
+    public function bindArguments(array $sanitized): WorkArguments {
+        $set = $sanitized['set'] ?? null;
+        if ($set !== null && (! is_string($set) || $set === '')) {
+            throw new \InvalidArgumentException('Expected a set code.');
+        }
+        return new WorkArguments($set);
+    }
 }

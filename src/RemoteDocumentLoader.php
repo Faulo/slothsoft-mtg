@@ -5,7 +5,8 @@ namespace Slothsoft\MTG;
 
 use DOMDocument;
 use DOMXPath;
-use Laminas\Http\Client;
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use Masterminds\HTML5;
 use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\DOMHelper;
@@ -13,12 +14,12 @@ use Slothsoft\Core\DOMHelper;
 /** @internal */
 final class RemoteDocumentLoader {
     
-    private Client $client;
+    private ClientInterface $client;
     
     private CacheDirectoryStorage $cache;
     
-    public function __construct(?Client $client = null, ?CacheDirectoryStorage $cache = null) {
-        $this->client = $client ?? new Client();
+    public function __construct(?ClientInterface $client = null, ?CacheDirectoryStorage $cache = null) {
+        $this->client = $client ?? new Client(['timeout' => 10]);
         $this->cache = $cache ?? new CacheDirectoryStorage('mtg-remote');
     }
     
@@ -29,11 +30,11 @@ final class RemoteDocumentLoader {
                 return $cached;
             }
         }
-        $response = $this->client->setUri($url)->setMethod('GET')->send();
-        if (! $response->isSuccess()) {
+        $response = $this->client->request('GET', $url, ['http_errors' => false]);
+        if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
             return null;
         }
-        $text = $response->getBody();
+        $text = (string) $response->getBody();
         if ($text === '') {
             return null;
         }
@@ -56,7 +57,9 @@ final class RemoteDocumentLoader {
                 return $document;
             }
             $document = (new HTML5())->loadHTML($text);
-            return $document->documentElement ? $document : null;
+            return $document->documentElement
+                ? $document
+                : null;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
@@ -65,7 +68,9 @@ final class RemoteDocumentLoader {
     
     public function loadXPath(string $url, int $cacheTime = 0): ?DOMXPath {
         $document = $this->loadDocument($url, $cacheTime);
-        return $document ? DOMHelper::loadXPath($document) : null;
+        return $document
+            ? DOMHelper::loadXPath($document)
+            : null;
     }
     
     /**
@@ -77,6 +82,8 @@ final class RemoteDocumentLoader {
             return null;
         }
         $data = json_decode($text, true);
-        return is_array($data) ? $data : null;
+        return is_array($data)
+            ? $data
+            : null;
     }
 }

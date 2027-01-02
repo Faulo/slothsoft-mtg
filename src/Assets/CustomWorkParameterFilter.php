@@ -12,4 +12,8 @@ final class CustomWorkParameterFilter extends AbstractMapParameterFilter {
     protected function createValueSanitizers(): array {
         return ['source' => new StringSanitizer()];
     }
+    
+    public function bindArguments(array $sanitized): CustomWorkArguments {
+        return new CustomWorkArguments($sanitized['source']);
+    }
 }

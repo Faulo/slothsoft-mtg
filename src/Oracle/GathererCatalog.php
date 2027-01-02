@@ -3,8 +3,8 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Oracle;
 
-use Laminas\Http\Client;
-use Laminas\Http\Exception\ExceptionInterface as HttpException;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use RuntimeException;
 use Slothsoft\Core\Calendar\Seconds;
 use Slothsoft\MTG\OracleInfo;
@@ -25,9 +25,10 @@ final class GathererCatalog {
     private RemoteDocumentLoader $loader;
     
     public function __construct() {
-        $client = new Client();
-        $client->setOptions(['timeout' => 30]);
-        $client->setHeaders(['RSC' => '1', 'User-Agent' => 'slothsoft-mtg Oracle sync']);
+        $client = new Client([
+            'timeout' => 30,
+            'headers' => ['RSC' => '1', 'User-Agent' => 'slothsoft-mtg Oracle sync']
+        ]);
         $this->loader = new RemoteDocumentLoader($client);
     }
     
@@ -80,10 +81,12 @@ final class GathererCatalog {
     private function getItems(string $path, string $key): iterable {
         $totalPages = 1;
         for ($page = 1; $page <= $totalPages; $page++) {
-            $url = self::URL . $path . ($page === 1 ? '' : '?page=' . $page);
+            $url = self::URL . $path . ($page === 1
+                    ? ''
+                    : '?page=' . $page);
             try {
                 $body = $this->loader->loadText($url, Seconds::DAY);
-            } catch (HttpException) {
+            } catch (GuzzleException) {
                 $body = null;
             }
             $body ??= $this->loader->loadText($url) ?? throw new RuntimeException('Could not load ' . $url);
@@ -132,8 +135,12 @@ final class GathererCatalog {
                 continue;
             }
             $end = strpos($body, "\n", $start);
-            $line = substr($body, $start, ($end === false ? $length : $end) - $start);
-            $offset = $end === false ? $length : $end + 1;
+            $line = substr($body, $start, ($end === false
+                    ? $length
+                    : $end) - $start);
+            $offset = $end === false
+                ? $length
+                : $end + 1;
             if ($page === null && str_contains($line, $needle)) {
                 $page = $this->findPage(json_decode($line, true), $key);
             }
@@ -141,7 +148,9 @@ final class GathererCatalog {
         if ($page !== null) {
             array_walk_recursive($page['items'], static function (mixed &$value) use ($strings): void {
                 if (is_string($value) && str_starts_with($value, '$')) {
-                    $value = $strings[$value] ?? (str_starts_with($value, '$$') ? substr($value, 1) : $value);
+                    $value = $strings[$value] ?? (str_starts_with($value, '$$')
+                        ? substr($value, 1)
+                        : $value);
                 }
             });
         }
@@ -183,15 +192,22 @@ final class GathererCatalog {
         }
         $printedName = self::text($item, 'instanceName');
         $oracleType = self::text($item, 'oracleTypeLine');
-        $name = $oracleType === '' ? ($printedName ?: self::text($item, 'oracleName')) : self::text($item, 'oracleName');
+        $name = $oracleType === ''
+            ? ($printedName
+                ?: self::text($item, 'oracleName'))
+            : self::text($item, 'oracleName');
         $name = preg_replace('/ \(playtest\)$/D', '', $name) ?? $name;
-        $type = $oracleType ?: self::text($item, 'instanceTypeLine');
+        $type = $oracleType
+            ?: self::text($item, 'instanceTypeLine');
         $description = self::text($item, 'oracleText');
-        $description = $description === '' && $oracleType === '' ? self::text($item, 'instanceText') : $description;
+        $description = $description === '' && $oracleType === ''
+            ? self::text($item, 'instanceText')
+            : $description;
         $description = str_replace(['<i>', '</i>'], '', html_entity_decode($description, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $set = self::text($item, 'setName');
         $code = self::text($item, 'setCode');
-        $number = self::text($item, 'cardNumberVariant') ?: self::text($item, 'cardNumber');
+        $number = self::text($item, 'cardNumberVariant')
+            ?: self::text($item, 'cardNumber');
         $id = self::text($item, 'id');
         if ($name === '' || $set === '' || $code === '' || $number === '' || ! preg_match('/^[a-f0-9]{64}$/iD', $id)) {
             throw new RuntimeException('Gatherer returned an incomplete printing in ' . $set . ' (' . $name . ').');
@@ -203,29 +219,42 @@ final class GathererCatalog {
         $date = substr(self::text($item, 'setReleaseDate'), 0, 10);
         $cost = self::normalizeCost(self::text($item, 'oracleManaText'));
         $legalities = [];
-        foreach (is_array($item['formatLegalities'] ?? null) ? $item['formatLegalities'] : [] as $format) {
+        foreach (is_array($item['formatLegalities'] ?? null)
+                     ? $item['formatLegalities']
+                     : [] as $format) {
             if (is_array($format) && in_array($format['legality'] ?? null, ['Legal', 'Restricted'], true) && is_string($format['formatName'] ?? null)) {
                 $legalities[] = $format['formatName'];
             }
         }
-        $image = is_array($item['imageUrls'] ?? null) ? ($item['imageUrls']['medium'] ?? '') : '';
+        $image = is_array($item['imageUrls'] ?? null)
+            ? ($item['imageUrls']['medium'] ?? '')
+            : '';
         if (! is_string($image) || $image === '') {
             $image = self::CARD_IMAGES . 'medium/' . $id . '.png';
         }
         $slug = self::text($item, 'nameKebab');
-        $locale = is_array($item['language'] ?? null) ? self::text($item['language'], 'code') : '';
+        $locale = is_array($item['language'] ?? null)
+            ? self::text($item['language'], 'code')
+            : '';
         $row = [
             'oracle_id' => $id,
-            'oracle_url' => $slug !== '' ? self::URL . '/' . implode('/', array_map(rawurlencode(...), [$code, $locale ?: 'en-us', $number, $slug])) : '',
+            'oracle_url' => $slug !== ''
+                ? self::URL . '/' . implode('/', array_map(rawurlencode(...), [$code, $locale
+                    ?: 'en-us', $number, $slug]))
+                : '',
             'name' => $name,
             'type' => $type,
             'cost' => $cost,
-            'cmc' => is_numeric($item['convertedManaCost'] ?? null) ? (int) $item['convertedManaCost'] : 0,
+            'cmc' => is_numeric($item['convertedManaCost'] ?? null)
+                ? (int) $item['convertedManaCost']
+                : 0,
             'rarity' => self::text($item, 'rarityName'),
             'expansion_name' => $set,
             'expansion_abbr' => strtolower($code),
             'expansion_number' => $number,
-            'set_release_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : '',
+            'set_release_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)
+                ? $date
+                : '',
             'description' => $description,
             'flavor' => self::text($item, 'flavorText'),
             'legality' => implode("\n", $legalities),
@@ -239,12 +268,16 @@ final class GathererCatalog {
             return $cost;
         }
         preg_match_all('~(?:\d+|[WUBRGCXYZS])(?:/[WUBRGCPS]){0,2}~', $cost, $matches);
-        return implode('', $matches[0]) === $cost ? '{' . implode('}{', $matches[0]) . '}' : $cost;
+        return implode('', $matches[0]) === $cost
+            ? '{' . implode('}{', $matches[0]) . '}'
+            : $cost;
     }
     
     /** @param array<string, mixed> $record */
     private static function text(array $record, string $key): string {
         $value = $record[$key] ?? '';
-        return is_string($value) ? $value : '';
+        return is_string($value)
+            ? $value
+            : '';
     }
 }

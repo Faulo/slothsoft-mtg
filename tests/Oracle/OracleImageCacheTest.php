@@ -5,16 +5,17 @@ namespace Slothsoft\MTG\Oracle;
 
 use GuzzleHttp\Psr7\ServerRequest;
 use Imagick;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Core\ServerEnvironment;
 use Slothsoft\Farah\RequestStrategy\LookupAssetStrategy;
 use Slothsoft\MTG\OracleInfo;
 
 final class OracleImageCacheTest extends TestCase {
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testCardDownloadIsValidatedAndReused(): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
         $cache = new OracleImageCache();
@@ -47,11 +48,9 @@ final class OracleImageCacheTest extends TestCase {
         self::assertNull($cache->card(array_replace($card, ['oracle_id' => 'missing-art'])));
     }
     
-    /**
-     * @dataProvider sourceFormatProvider
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[DataProvider('sourceFormatProvider')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testDownloadConvertsSourceToPng(string $format): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
         $image = new Imagick();
@@ -70,15 +69,13 @@ final class OracleImageCacheTest extends TestCase {
     }
     
     /** @return iterable<string, array{string}> */
-    public function sourceFormatProvider(): iterable {
+    public static function sourceFormatProvider(): iterable {
         yield 'WebP' => ['WEBP'];
         yield 'JPEG' => ['JPEG'];
     }
     
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testRarityCachesTheFallbackWhenItsSourceIsUnavailable(): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
         $cache = new OracleImageCache();
@@ -93,10 +90,8 @@ final class OracleImageCacheTest extends TestCase {
         self::assertSame($path, $cache->rarity('fix', 'Bonus', $source));
     }
     
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testRarityRouteServesLocalFilesAndCardRouteRequiresALookup(): void {
         ServerEnvironment::setDataDirectory(temp_dir(self::class));
         $card = ['expansion_abbr' => 'custom-fixture', 'rarity' => 'Common'];

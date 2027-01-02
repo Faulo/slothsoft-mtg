@@ -1,16 +1,16 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\MTG;
 
 use DOMDocument;
 use Exception;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @runTestsInSeparateProcesses
- */
+#[RunTestsInSeparateProcesses]
 final class SerializationTest extends TestCase {
-
+    
     public function testOracleRoundTripStoresOnlyItsDatabaseName(): void {
         $oracle = new Oracle('serialization-test', new DOMDocument());
         $serialized = serialize($oracle);
@@ -20,7 +20,7 @@ final class SerializationTest extends TestCase {
         $this->assertSame(['db' => 'serialization-test'], $restored->__serialize());
         $this->assertStringNotContainsString('DOMDocument', $serialized);
     }
-
+    
     /**
      * @throws Exception
      */
@@ -29,7 +29,7 @@ final class SerializationTest extends TestCase {
         $oracle->unserialize('restored');
         $this->assertSame('restored', $oracle->serialize());
     }
-
+    
     public function testTableRoundTripReinitializesTheTable(): void {
         $table = new SerializationTableStub('test-db', 'test-table');
         $serialized = serialize($table);
@@ -40,7 +40,7 @@ final class SerializationTest extends TestCase {
         $this->assertSame('test-table', $restored->getTableName());
         $this->assertSame(1, $restored->initializations);
     }
-
+    
     public function testTableCanStillReadItsLegacyPayload(): void {
         $table = new SerializationTableStub('old-db', 'old-table');
         $table->unserialize(serialize(['db' => 'new-db', 'table' => 'new-table']));
@@ -50,13 +50,13 @@ final class SerializationTest extends TestCase {
 }
 
 class SerializationTableStub extends OracleTable {
-
+    
     public int $initializations = 0;
-
+    
     public function init(): void {
-        $this->initializations ++;
+        $this->initializations++;
     }
-
+    
     protected function install(): void {
     }
 }

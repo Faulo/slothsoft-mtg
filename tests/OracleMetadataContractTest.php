@@ -6,12 +6,11 @@ namespace Slothsoft\MTG;
 use DOMDocument;
 use DOMException;
 use Exception;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-/**
- * @runTestsInSeparateProcesses
- */
+#[RunTestsInSeparateProcesses]
 final class OracleMetadataContractTest extends TestCase {
     
     /**

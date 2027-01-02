@@ -16,5 +16,9 @@ class CardImageParameterFilter extends AbstractMapParameterFilter {
             'expansion_abbr' => new StringSanitizer()
         ];
     }
+    
+    public function bindArguments(array $sanitized): CardImageArguments {
+        return new CardImageArguments($sanitized['oracle_id'], $sanitized['name'], $sanitized['expansion_abbr']);
+    }
 }
 

@@ -4,6 +4,9 @@ declare(strict_types = 1);
 namespace Slothsoft\MTG\Oracle;
 
 use DOMDocument;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Farah\FarahUrl\FarahUrl;
 use Slothsoft\Farah\Module\Module;
@@ -13,10 +16,10 @@ use Slothsoft\MTG\Oracle;
 final class OracleCardSchemaTest extends TestCase {
     /**
      * @param array<string, mixed> $printing
-     * @dataProvider printingProvider
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
      */
+    #[DataProvider('printingProvider')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testPublishedSchemaValidatesGeneratedCardXml(array $printing): void {
         $schemaLocation = 'farah://slothsoft@mtg/schema/oracle/1.0';
         $url = FarahUrl::createFromReference($schemaLocation);
@@ -46,7 +49,7 @@ final class OracleCardSchemaTest extends TestCase {
     }
     
     /** @return iterable<string, array{array<string, mixed>}> */
-    public function printingProvider(): iterable {
+    public static function printingProvider(): iterable {
         yield 'colorless without a printing link or format legalities' => [[]];
         yield 'multicolor with a printing link and multiple format legalities' => [[
             'name' => 'Rock & Roll',

@@ -8,6 +8,10 @@ Magic: the Gathering Module
 
 A Farah module that contains the content of mtg.slothsoft.net.
 
+## Upgrading from 2.x
+
+Version 3 requires Farah `^2.1`, Core `^1.18` and Cron `^2.1.1`. Replace set/index image URLs with `/image-card?oracle_id=…`. Run the full Oracle sync and reimport custom sets before serving the new gallery. The [changelog](CHANGELOG.md) lists the retired asset paths.
+
 ## Public API
 
 The public API is the Farah assets declared in `assets/manifest.xml`, including their published paths, parameters, streams, and XML schemas. Composer registers `slothsoft@mtg` automatically. PHP applications can use Farah to resolve the same assets.
@@ -15,6 +19,8 @@ The public API is the Farah assets declared in `assets/manifest.xml`, including 
 Resolve `farah://slothsoft@mtg/html/tokens` for the gallery of custom token printings or `farah://slothsoft@mtg/data/tokens?search-mode=printings` for its Oracle XML. The search uses `search-query[expansion_abbr_prefix]=custom-` and `search-query[type]=Token`.
 
 The `/data/oracle` search defaults to `search-mode=names`, which returns one preferred printing per matching name. Use `search-mode=printings` to return each printing that matches the query. `/data/tokens` accepts the same option and keeps the name-based default.
+
+Without a search query, `/data/oracle` resolves to `/static/oracle`. With a query, the XML document URI identifies the search and includes its normalized parameters.
 
 To render another card gallery, import `/api/default`, use the `/xsl/_card-gallery` template, and supply XML containing `smo:card` elements. The gallery renders them in source order. To localize the title and empty-state text, link a Farah dictionary and set `gallery-title` and `gallery-empty` to its entry IDs.
 

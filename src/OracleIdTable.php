@@ -81,7 +81,9 @@ class OracleIdTable extends OracleTable {
      */
     public function searchNameByCard(array $query): ?array {
         $condition = $this->createCardSearchCondition($query);
-        return $condition === '' ? [] : $this->dbmsTable->select('DISTINCT name', $condition);
+        return $condition === ''
+            ? []
+            : $this->dbmsTable->select('DISTINCT name', $condition);
     }
     
     /**
@@ -90,7 +92,9 @@ class OracleIdTable extends OracleTable {
      */
     public function searchPrintingsByCard(array $query): ?array {
         $condition = $this->createCardSearchCondition($query);
-        return $condition === '' ? [] : $this->dbmsTable->select(true, $condition, 'ORDER BY name, expansion_abbr, expansion_index, oracle_id');
+        return $condition === ''
+            ? []
+            : $this->dbmsTable->select(true, $condition, 'ORDER BY name, expansion_abbr, expansion_index, oracle_id');
     }
     
     /** @param array<string, string> $query */
@@ -152,7 +156,9 @@ class OracleIdTable extends OracleTable {
                 }
                 if ($sql) {
                     $sql = implode(' OR ', $sql);
-                    $sqlList[] = $not ? sprintf('NOT(%s)', $sql) : sprintf('(%s)', $sql);
+                    $sqlList[] = $not
+                        ? sprintf('NOT(%s)', $sql)
+                        : sprintf('(%s)', $sql);
                 }
             }
         }
@@ -279,11 +285,14 @@ class OracleIdTable extends OracleTable {
      */
     private function findCardByName(array $query): ?array {
         $ret = $this->dbmsTable->select(true, $query, 'ORDER BY ' . self::PREFERRED_PRINTING . ' LIMIT 1');
-        return $ret ? reset($ret) : null;
+        return $ret
+            ? reset($ret)
+            : null;
     }
     
     /**
      * @return array<array<string, mixed>>|null
+     * @phpstan-impure
      */
     public function getCardListByName(string $name): ?array {
         return $this->dbmsTable->select(true, [
@@ -303,7 +312,9 @@ class OracleIdTable extends OracleTable {
     
     /** @return list<string> */
     public function getSyncedCardNames(?string $set, bool $custom = false): array {
-        $query = $custom ? "expansion_abbr LIKE 'custom-%'" : '';
+        $query = $custom
+            ? "expansion_abbr LIKE 'custom-%'"
+            : '';
         if ($set !== null) {
             $query = ['expansion_abbr' => strtolower($set)];
         }
@@ -394,7 +405,9 @@ class OracleIdTable extends OracleTable {
     public function createRow(array $data): ?bool {
         try {
             $inserted = $this->dbmsTable->insert($data + ['price' => 0], $data);
-            $ret = $inserted === null ? null : (bool) $inserted;
+            $ret = $inserted === null
+                ? null
+                : (bool) $inserted;
         } catch (Exception) {
             $ret = null;
         }
@@ -407,7 +420,9 @@ class OracleIdTable extends OracleTable {
     public function updateRowByName(array $data, string $name): ?bool {
         try {
             $ids = $this->getIdListByName($name);
-            $ret = $ids === null ? null : (bool) $this->dbmsTable->update($data, $ids);
+            $ret = $ids === null
+                ? null
+                : (bool) $this->dbmsTable->update($data, $ids);
         } catch (Exception) {
             $ret = null;
         }
@@ -436,6 +451,8 @@ class OracleIdTable extends OracleTable {
     
     public function deleteCustomCards(): int|string|null {
         $ids = $this->dbmsTable->select('id', 'expansion_abbr LIKE "custom-%"');
-        return $ids === null ? null : $this->dbmsTable->delete($ids);
+        return $ids === null
+            ? null
+            : $this->dbmsTable->delete($ids);
     }
 }

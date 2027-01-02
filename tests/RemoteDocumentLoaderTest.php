@@ -5,20 +5,21 @@ namespace Slothsoft\MTG;
 
 use DOMException;
 use Exception;
-use Laminas\Http\Client;
-use Laminas\Http\Client\Adapter\Test as TestAdapter;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Core\CacheDirectoryStorage;
 use Slothsoft\Core\ServerEnvironment;
 
-/**
- * @runTestsInSeparateProcesses
- */
+#[RunTestsInSeparateProcesses]
 final class RemoteDocumentLoaderTest extends TestCase {
     
     private const URL = 'https://fixtures.example.test/card';
     
-    private TestAdapter $adapter;
+    private MockHandler $handler;
     
     private CacheDirectoryStorage $cache;
     
@@ -30,9 +31,8 @@ final class RemoteDocumentLoaderTest extends TestCase {
     protected function setUp(): void {
         ServerEnvironment::setCacheDirectory(temp_dir(self::class));
         $this->cache = new CacheDirectoryStorage('remote-tests');
-        $this->adapter = new TestAdapter();
-        $client = new Client();
-        $client->setAdapter($this->adapter);
+        $this->handler = new MockHandler();
+        $client = new Client(['handler' => HandlerStack::create($this->handler)]);
         $this->loader = new RemoteDocumentLoader($client, $this->cache);
     }
     
@@ -42,9 +42,10 @@ final class RemoteDocumentLoaderTest extends TestCase {
     public function testFreshCacheIsUsedAndZeroLifetimeForcesAFetch(): void {
         $this->respond('<oracle/>');
         $this->assertSame('oracle', $this->loader->loadDocument(self::URL, 60)?->documentElement?->tagName);
-        $this->adapter->setResponse("HTTP/1.1 503 Unavailable\r\n\r\n");
+        $this->handler->append(new Response(503));
         $cachedDocument = $this->loader->loadDocument(self::URL, 60);
-        $this->assertStringContainsString('<oracle/>', $cachedDocument?->saveXML() ?: '');
+        $this->assertStringContainsString('<oracle/>', $cachedDocument?->saveXML()
+            ?: '');
         $this->assertNull($this->loader->loadDocument(self::URL));
     }
     
@@ -62,7 +63,7 @@ final class RemoteDocumentLoaderTest extends TestCase {
     }
     
     public function testHttpErrorsAreNotCached(): void {
-        $this->adapter->setResponse("HTTP/1.1 404 Not Found\r\n\r\nmissing");
+        $this->handler->append(new Response(404, [], 'missing'));
         $this->assertNull($this->loader->loadDocument(self::URL, 60));
         $this->respond('<found/>');
         $this->assertSame('found', $this->loader->loadDocument(self::URL, 60)?->documentElement?->tagName);
@@ -87,6 +88,6 @@ final class RemoteDocumentLoaderTest extends TestCase {
     }
     
     private function respond(string $body): void {
-        $this->adapter->setResponse("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" . $body);
+        $this->handler->append(new Response(200, ['Content-Type' => 'text/plain; charset=utf-8'], $body));
     }
 }

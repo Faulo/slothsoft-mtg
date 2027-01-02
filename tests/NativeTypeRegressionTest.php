@@ -3,11 +3,10 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG;
 
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @runTestsInSeparateProcesses
- */
+#[RunTestsInSeparateProcesses]
 final class NativeTypeRegressionTest extends TestCase {
     
     public function testReadOnlyClassificationAcceptsArrayExpressions(): void {

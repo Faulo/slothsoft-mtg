@@ -3,8 +3,8 @@ declare(strict_types = 1);
 
 namespace Slothsoft\MTG\Assets;
 
-use InvalidArgumentException;
 use Slothsoft\Farah\FarahUrl\FarahUrlArguments;
+use Slothsoft\Farah\Module\Asset\AssetArgumentsInterface;
 use Slothsoft\Farah\Module\Asset\AssetInterface;
 use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStrategyInterface;
 use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
@@ -19,12 +19,12 @@ use Slothsoft\MTG\Oracle\Work\Start;
 /** @internal */
 class WorkBuilder implements ExecutableBuilderStrategyInterface {
     
-    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
-        $set = $args->get('set');
-        if ($set !== null && (! is_string($set) || $set === '')) {
-            throw new InvalidArgumentException('Expected a set code.');
-        }
-        $options = ['set' => $set === null ? null : strtoupper($set)];
+    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args, AssetArgumentsInterface $typedArgs): ExecutableStrategies {
+        assert($typedArgs instanceof WorkArguments);
+        $set = $typedArgs->set;
+        $options = ['set' => $set === null
+            ? null
+            : strtoupper($set)];
         $writer = (new OracleWorkManager(8, 'mtg'))
             ->thenDo(Start::class)
             ->thenWait()

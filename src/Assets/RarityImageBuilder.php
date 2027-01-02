@@ -6,6 +6,7 @@ namespace Slothsoft\MTG\Assets;
 use Slothsoft\Farah\Exception\HttpStatusException;
 use Slothsoft\Farah\FarahUrl\FarahUrlArguments;
 use Slothsoft\Farah\Http\StatusCode;
+use Slothsoft\Farah\Module\Asset\AssetArgumentsInterface;
 use Slothsoft\Farah\Module\Asset\AssetInterface;
 use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStrategyInterface;
 use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
@@ -19,15 +20,16 @@ use SplFileInfo;
 /** @internal */
 class RarityImageBuilder implements ExecutableBuilderStrategyInterface {
     
-    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
-        $name = $args->get('expansion_name', '');
-        $set = $args->get('expansion_abbr', '');
+    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args, AssetArgumentsInterface $typedArgs): ExecutableStrategies {
+        assert($typedArgs instanceof RarityImageArguments);
+        $name = $typedArgs->expansionName;
+        $set = $typedArgs->expansionAbbr;
         $table = null;
         if ($name !== '') {
             $table = (new Oracle('mtg'))->getIdTable();
             $set = array_search($name, $table->getSetList(), true);
         }
-        $rarity = $args->get('rarity', '');
+        $rarity = $typedArgs->rarity;
         $path = null;
         if ($set !== false && $set !== '' && $rarity !== '') {
             $set = (string) $set;
@@ -38,7 +40,9 @@ class RarityImageBuilder implements ExecutableBuilderStrategyInterface {
                 $path = OracleInfo::getRarityCachePath($set, $source['key']);
                 if (! is_file($path)) {
                     $table ??= (new Oracle('mtg'))->getIdTable();
-                    $path = $table->hasGathererImages(strtolower($set)) ? $cache->rarity($set, $rarity, $source) : null;
+                    $path = $table->hasGathererImages(strtolower($set))
+                        ? $cache->rarity($set, $rarity, $source)
+                        : null;
                 }
             }
         }

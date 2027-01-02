@@ -7,6 +7,7 @@ use Slothsoft\Farah\Exception\HttpStatusException;
 use Slothsoft\Farah\FarahUrl\FarahUrl;
 use Slothsoft\Farah\FarahUrl\FarahUrlArguments;
 use Slothsoft\Farah\Http\StatusCode;
+use Slothsoft\Farah\Module\Asset\AssetArgumentsInterface;
 use Slothsoft\Farah\Module\Asset\AssetInterface;
 use Slothsoft\Farah\Module\Asset\ExecutableBuilderStrategy\ExecutableBuilderStrategyInterface;
 use Slothsoft\Farah\Module\Executable\ExecutableStrategies;
@@ -20,8 +21,9 @@ use Slothsoft\MTG\Oracle\Work\Start;
 /** @internal */
 final class CustomWorkBuilder implements ExecutableBuilderStrategyInterface {
     
-    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args): ExecutableStrategies {
-        $source = $args->get('source', '');
+    public function buildExecutableStrategies(AssetInterface $context, FarahUrlArguments $args, AssetArgumentsInterface $typedArgs): ExecutableStrategies {
+        assert($typedArgs instanceof CustomWorkArguments);
+        $source = $typedArgs->source;
         if ($source === '') {
             throw new HttpStatusException('Expected a custom set source.', StatusCode::STATUS_BAD_REQUEST);
         }

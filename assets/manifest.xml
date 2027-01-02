@@ -24,7 +24,7 @@
         <!-- <fragment name="oracle" /> -->
         <fragment name="sets" />
 
-        <custom-asset name="oracle" executable-builder="Slothsoft\MTG\Assets\OracleBuilder" parameter-filter="Slothsoft\MTG\Assets\OracleParameterFilter" />
+        <custom-asset name="oracle" executable-builder="Slothsoft\MTG\Assets\OracleBuilder" parameter-filter="Slothsoft\MTG\Assets\OracleParameterFilter" reference-resolver="Slothsoft\MTG\Assets\OracleReferenceResolver" />
         <use-document name="tokens" ref="/data/oracle?search-query[type]=Token&amp;search-query[expansion_abbr_prefix]=custom-" />
     </fragment>
 

@@ -7,6 +7,7 @@ use DOMDocument;
 use DOMElement;
 use DOMException;
 use DOMXPath;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\MTG\Oracle\OracleCardXml;
 
@@ -15,9 +16,9 @@ final class OracleSearchContractTest extends TestCase {
     /**
      * @param array<string, string|list<string>>|string $input
      * @param array<string, string> $expected
-     * @dataProvider queryProvider
      * @throws DOMException
      */
+    #[DataProvider('queryProvider')]
     public function testServerSearchKeepsItsQueryAttributesAndCards(array|string $input, array $expected): void {
         $doc = new DOMDocument();
         $ids = $this->getMockBuilder(OracleIdTable::class)->disableOriginalConstructor()->onlyMethods(['searchNameByCard', 'getPreferredCardsByNames'])->getMock();
@@ -41,7 +42,7 @@ final class OracleSearchContractTest extends TestCase {
             'legality' => ''
         ]]);
         $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getIdTable'])->getMock();
-        $oracle->method('getIdTable')->willReturn($ids);
+        $oracle->expects($this->atLeastOnce())->method('getIdTable')->willReturn($ids);
         $result = $oracle->createSearchElement($doc, $input);
         $doc->appendChild($result);
         $this->assertSame('smo:search', $result->tagName);
@@ -55,7 +56,7 @@ final class OracleSearchContractTest extends TestCase {
         $this->assertSame('Forest', $xpath->evaluate('string(/smo:search/smo:card/@name)'));
     }
     
-    /** @dataProvider oracleUrlProvider */
+    #[DataProvider('oracleUrlProvider')]
     public function testCardReadersUseGeneratedUrls(?string $oracleUrl): void {
         $doc = new DOMDocument();
         $cardXml = OracleCardXml::create([
@@ -75,7 +76,7 @@ final class OracleSearchContractTest extends TestCase {
         $xml = $this->getMockBuilder(OracleXMLTable::class)->disableOriginalConstructor()->onlyMethods(['getXMLListByNameList'])->getMock();
         $xml->expects($this->exactly(2))->method('getXMLListByNameList')->with(['Rock & Roll'])->willReturn([$cardXml]);
         $oracle = $this->getMockBuilder(Oracle::class)->setConstructorArgs(['mtg', $doc])->onlyMethods(['getXMLTable'])->getMock();
-        $oracle->method('getXMLTable')->willReturn($xml);
+        $oracle->expects($this->atLeastOnce())->method('getXMLTable')->willReturn($xml);
         
         $fragment = $oracle->createCardFragment($doc, ['Rock & Roll']);
         foreach ([$fragment?->firstChild, $oracle->createCardElement($doc, 'Rock & Roll')] as $card) {
@@ -89,7 +90,7 @@ final class OracleSearchContractTest extends TestCase {
     }
     
     /** @return iterable<string, array{?string}> */
-    public function oracleUrlProvider(): iterable {
+    public static function oracleUrlProvider(): iterable {
         yield 'supplied card link' => ['https://cards.example.test/rock-and-roll'];
         yield 'no card link' => [null];
     }
@@ -97,7 +98,7 @@ final class OracleSearchContractTest extends TestCase {
     /**
      * @return iterable<string, array{array<string, string|list<string>>|string, array<string, string>}>
      */
-    public function queryProvider(): iterable {
+    public static function queryProvider(): iterable {
         yield 'server array query' => [['name' => 'Forest', 'rarity' => ['Common', 'Uncommon']], ['name' => 'Forest', 'rarity' => 'Common Uncommon']];
         yield 'plain name' => ['Forest', ['name' => 'Forest']];
         yield 'set and number' => ['tst#42', ['name' => '', 'expansion_abbr' => 'tst', 'expansion_number' => '42']];

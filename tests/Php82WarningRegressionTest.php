@@ -1,14 +1,14 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\MTG;
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class Php82WarningRegressionTest extends TestCase {
-
-    /**
-     * @runInSeparateProcess
-     */
+    
+    #[RunInSeparateProcess]
     public function testCardClassificationKeepsItsFallbacks(): void {
         $card = ['type' => 'Unrecognized type'];
         $this->assertSame('Other', OracleInfo::getCardTypeName($card));
